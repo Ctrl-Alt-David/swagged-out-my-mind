@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <rect width="1000" height="1000" fill="#0b0b0b"/>
+  <g fill="none" stroke="#d9ff2f">
+    <circle cx="500" cy="430" r="120" stroke-width="3" opacity="0.9"/>
+    <circle cx="500" cy="430" r="190" stroke-width="2" stroke-dasharray="6 10" opacity="0.7"/>
+    <circle cx="500" cy="430" r="260" stroke-width="2" stroke-dasharray="2 14" opacity="0.5"/>
+    <circle cx="500" cy="430" r="330" stroke-width="1.5" stroke-dasharray="1 20" opacity="0.35"/>
+  </g>
+  <text x="62" y="500" font-family="Arial Black, Arial, sans-serif" font-size="260" font-weight="900" letter-spacing="-16" fill="#f2efe7">3AM</text>
+  <text x="60" y="630" font-family="Arial Black, Arial, sans-serif" font-size="140" font-weight="900" letter-spacing="-6" fill="none" stroke="#ff4d17" stroke-width="3">LOOPS</text>
+  <path d="M60 720 L110 720 L130 670 L150 770 L170 690 L190 740 L210 700 L230 760 L250 700 L270 730 L290 660 L310 780 L330 700 L350 735 L370 690 L390 760 L410 700 L430 745 L450 680 L470 780 L490 710 L510 740 L530 690 L550 770 L570 700 L590 745 L610 680 L630 780 L650 710 L670 735 L690 690 L710 770 L730 700 L750 750 L770 690 L790 760 L810 705 L830 740 L850 695 L870 765 L890 710 L910 745 L930 700 L950 750" fill="none" stroke="#d9ff2f" stroke-width="3"/>
+  <text x="62" y="840" font-family="monospace" font-size="22" letter-spacing="6" fill="#d9ff2f">PECKHAM / BEDROOM / 03:14</text>
+  <text x="62" y="888" font-family="monospace" font-size="16" letter-spacing="4" fill="#6e675b">DEX MERCER — PRESS PLAY, LIGHTS OFF</text>
+  <g fill="#f2efe7">
+    <rect x="62" y="930" width="5" height="34"/><rect x="72" y="930" width="2" height="34"/><rect x="80" y="930" width="8" height="34"/><rect x="94" y="930" width="3" height="34"/><rect x="103" y="930" width="6" height="34"/><rect x="115" y="930" width="2" height="34"/><rect x="123" y="930" width="9" height="34"/><rect x="138" y="930" width="4" height="34"/><rect x="148" y="930" width="2" height="34"/><rect x="156" y="930" width="7" height="34"/><rect x="169" y="930" width="3" height="34"/><rect x="178" y="930" width="5" height="34"/><rect x="189" y="930" width="2" height="34"/><rect x="197" y="930" width="8" height="34"/><rect x="211" y="930" width="4" height="34"/><rect x="221" y="930" width="2" height="34"/><rect x="229" y="930" width="6" height="34"/>
+  </g>
+</svg>

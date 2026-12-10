@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <pattern id="zdots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="3" fill="#0b0b0b"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="#ff4d17"/>
+  <text x="36" y="74" font-family="monospace" font-size="18" letter-spacing="5" fill="#0b0b0b">NO BUDGET / NO PERMISSION</text>
+  <text x="36" y="968" font-family="monospace" font-size="18" letter-spacing="5" fill="#f2efe7">MAKE IT / STAPLE IT / GIVE IT AWAY</text>
+  <g transform="rotate(-4 400 520)">
+    <rect x="96" y="150" width="620" height="740" fill="#0b0b0b"/>
+  </g>
+  <g transform="rotate(-3 400 520)">
+    <rect x="86" y="140" width="620" height="740" fill="#f2efe7"/>
+    <rect x="116" y="176" width="220" height="80" fill="url(#zdots)"/>
+    <text x="116" y="300" font-family="monospace" font-size="19" letter-spacing="5" fill="#0b0b0b">A FIELD GUIDE / ISSUE 01</text>
+    <rect x="116" y="330" width="560" height="70" fill="#0b0b0b"/>
+    <text x="132" y="380" font-family="Arial Black, Arial, sans-serif" font-size="38" font-weight="900" letter-spacing="-1" fill="#d9ff2f">ONE NIGHT ONLY</text>
+    <text x="100" y="650" font-family="Arial Black, Arial, sans-serif" font-size="252" font-weight="900" letter-spacing="-16" fill="#0b0b0b">ZINE</text>
+    <text x="118" y="730" font-family="Arial Black, Arial, sans-serif" font-size="58" font-weight="900" letter-spacing="-2" fill="#ff4d17">BEFORE MORNING</text>
+    <text x="118" y="790" font-family="monospace" font-size="18" letter-spacing="4" fill="#0b0b0b">16 PAGES / PHOTOCOPY / STAPLE</text>
+    <text x="118" y="824" font-family="monospace" font-size="18" letter-spacing="4" fill="#0b0b0b">NOVA ELLIS — EDITION 001</text>
+    <circle cx="112" cy="170" r="7" fill="none" stroke="#0b0b0b" stroke-width="3"/>
+    <circle cx="112" cy="852" r="7" fill="none" stroke="#0b0b0b" stroke-width="3"/>
+    <circle cx="680" cy="170" r="7" fill="none" stroke="#0b0b0b" stroke-width="3"/>
+    <circle cx="680" cy="852" r="7" fill="none" stroke="#0b0b0b" stroke-width="3"/>
+  </g>
+</svg>

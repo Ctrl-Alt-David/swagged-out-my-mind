@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="5" r="4" fill="#0b0b0b"/>
+    </pattern>
+    <pattern id="lines" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="4" height="12" fill="#0b0b0b" opacity="0.1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="#d9ff2f"/>
+  <rect width="800" height="1000" fill="url(#lines)"/>
+  <circle cx="646" cy="232" r="212" fill="url(#dots)"/>
+  <rect x="0" y="700" width="800" height="300" fill="#0b0b0b"/>
+  <rect x="452" y="70" width="286" height="38" fill="#ff4d17" transform="rotate(-7 452 70)"/>
+  <text x="468" y="97" font-family="Arial, sans-serif" font-size="21" font-weight="bold" letter-spacing="4" fill="#0b0b0b" transform="rotate(-7 452 70)">STREET STUDY 001</text>
+  <text x="22" y="640" font-family="Arial Black, Arial, sans-serif" font-size="330" font-weight="900" letter-spacing="-24" fill="#0b0b0b">FITS</text>
+  <text x="34" y="822" font-family="Arial Black, Arial, sans-serif" font-size="98" font-weight="900" letter-spacing="-3" fill="#d9ff2f">THAT RUN</text>
+  <text x="34" y="926" font-family="Arial Black, Arial, sans-serif" font-size="98" font-weight="900" letter-spacing="-3" fill="#ff4d17">THE BLOCK</text>
+  <text x="36" y="972" font-family="monospace" font-size="17" letter-spacing="5" fill="#f2efe7">FITS / ART / SOUND / CULTURE</text>
+</svg>

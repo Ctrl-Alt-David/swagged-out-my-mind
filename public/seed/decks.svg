@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 750">
+  <rect width="1000" height="750" fill="#2b4bff"/>
+  <defs>
+    <pattern id="deckdots" width="12" height="12" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="2.6" fill="#0b0b0b"/>
+    </pattern>
+  </defs>
+  <text x="38" y="76" font-family="monospace" font-size="18" letter-spacing="5" fill="#d9ff2f">SKATE DECKS / CULTURE</text>
+  <text x="34" y="210" font-family="Arial Black, Arial, sans-serif" font-size="148" font-weight="900" letter-spacing="-7" fill="#0b0b0b">TINY</text>
+  <text x="34" y="330" font-family="Arial Black, Arial, sans-serif" font-size="148" font-weight="900" letter-spacing="-7" fill="#f2efe7">BILLBOARDS</text>
+  <text x="38" y="372" font-family="monospace" font-size="17" letter-spacing="4" fill="#0b0b0b">ONE SECOND / NO EXCUSES / GO BREAK IT</text>
+  <g transform="rotate(-9 330 560)">
+    <rect x="270" y="380" width="130" height="340" rx="26" fill="#d9ff2f" stroke="#0b0b0b" stroke-width="6"/>
+    <path d="M335 420 l22 66 66 22 -66 22 -22 66 -22 -66 -66 -22 66 -22 z" fill="#0b0b0b"/>
+  </g>
+  <g transform="rotate(3 500 550)">
+    <rect x="436" y="356" width="130" height="340" rx="26" fill="#ff4d17" stroke="#0b0b0b" stroke-width="6"/>
+    <circle cx="501" cy="526" r="52" fill="#0b0b0b"/>
+    <circle cx="501" cy="526" r="24" fill="#f2efe7"/>
+  </g>
+  <g transform="rotate(12 670 560)">
+    <rect x="606" y="380" width="130" height="340" rx="26" fill="#f2efe7" stroke="#0b0b0b" stroke-width="6"/>
+    <rect x="622" y="398" width="98" height="130" fill="url(#deckdots)"/>
+    <text x="626" y="620" font-family="Arial Black, Arial, sans-serif" font-size="42" font-weight="900" fill="#0b0b0b">DECK</text>
+  </g>
+  <text x="38" y="718" font-family="monospace" font-size="18" letter-spacing="4" fill="#f2efe7">A POSTER YOU CAN BREAK / SILK OKAFOR</text>
+  <rect x="856" y="40" width="100" height="34" fill="#d9ff2f"/>
+  <text x="870" y="64" font-family="monospace" font-size="15" letter-spacing="2" fill="#0b0b0b">ISSUE 001</text>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <filter id="rough" x="-30%" y="-30%" width="160%" height="160%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02 0.06" numOctaves="2" seed="4" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="34"/>
+    </filter>
+    <pattern id="spraydots" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.6" fill="#0b0b0b" opacity="0.55"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="#d9ff2f"/>
+  <circle cx="300" cy="430" r="230" fill="#ff4d17" filter="url(#rough)"/>
+  <circle cx="520" cy="560" r="200" fill="#2b4bff" opacity="0.85" filter="url(#rough)"/>
+  <rect x="0" y="700" width="800" height="300" fill="url(#spraydots)" opacity="0.35"/>
+  <g fill="#0b0b0b">
+    <path d="M330 600 q10 90 -6 160 q-4 22 12 22 q16 0 16 -22 q4 -80 -2 -160 z"/>
+    <path d="M410 620 q8 70 -4 130 q-3 18 10 18 q14 0 14 -18 q2 -64 -2 -130 z"/>
+  </g>
+  <text x="40" y="86" font-family="monospace" font-size="18" letter-spacing="5" fill="#0b0b0b">DETAIL / 03 — SPRAY</text>
+  <text x="36" y="860" font-family="Arial Black, Arial, sans-serif" font-size="112" font-weight="900" letter-spacing="-5" fill="#0b0b0b">WET</text>
+  <text x="36" y="948" font-family="Arial Black, Arial, sans-serif" font-size="112" font-weight="900" letter-spacing="-5" fill="#f2efe7">PAINT</text>
+  <text x="510" y="960" font-family="monospace" font-size="16" letter-spacing="4" fill="#0b0b0b">LAYER / DRIP / LEAVE IT</text>
+</svg>

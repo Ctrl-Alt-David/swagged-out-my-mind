@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 750">
+  <defs>
+    <pattern id="mini-dots" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="2.4" fill="#0b0b0b"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="750" fill="#f2efe7"/>
+  <text x="46" y="96" font-family="Arial Black, Arial, sans-serif" font-size="66" font-weight="900" letter-spacing="-3" fill="#0b0b0b">FLYER GRAVEYARD</text>
+  <text x="48" y="130" font-family="monospace" font-size="17" letter-spacing="4" fill="#6e675b">12 POSTERS THAT CHANGED MY BRAIN / SCAN 300DPI</text>
+  <g transform="rotate(-2 260 400)">
+    <rect x="46" y="162" width="214" height="158" fill="#0b0b0b"/>
+    <circle cx="150" cy="230" r="48" fill="#d9ff2f"/>
+    <text x="62" y="300" font-family="monospace" font-size="14" letter-spacing="2" fill="#f2efe7">CLUB / 01</text>
+  </g>
+  <g transform="rotate(1.5 500 400)">
+    <rect x="278" y="162" width="214" height="158" fill="#ff4d17"/>
+    <path d="M278 240 L492 162 L492 220 L278 298 Z" fill="#f2efe7" opacity="0.85"/>
+    <text x="294" y="302" font-family="monospace" font-size="14" letter-spacing="2" fill="#0b0b0b">RIOT / 02</text>
+  </g>
+  <g transform="rotate(-1 740 400)">
+    <rect x="510" y="162" width="214" height="158" fill="#2b4bff"/>
+    <text x="530" y="272" font-family="Arial Black, Arial, sans-serif" font-size="74" font-weight="900" fill="#d9ff2f">03</text>
+    <text x="528" y="302" font-family="monospace" font-size="14" letter-spacing="2" fill="#f2efe7">SQUAT / SHOW</text>
+  </g>
+  <g transform="rotate(2 860 400)">
+    <rect x="742" y="162" width="214" height="158" fill="#e6e1d4" stroke="#0b0b0b" stroke-width="3"/>
+    <rect x="762" y="182" width="60" height="118" fill="url(#mini-dots)"/>
+    <text x="836" y="268" font-family="Arial Black, Arial, sans-serif" font-size="42" font-weight="900" fill="#0b0b0b">04</text>
+    <text x="760" y="302" font-family="monospace" font-size="14" letter-spacing="2" fill="#0b0b0b">RECORD FAIR</text>
+  </g>
+  <g transform="rotate(1 220 580)">
+    <rect x="46" y="344" width="214" height="158" fill="#d9ff2f"/>
+    <path d="M110 374 L152 460 L68 460 Z" fill="#0b0b0b"/>
+    <text x="62" y="482" font-family="monospace" font-size="14" letter-spacing="2" fill="#0b0b0b">PROTEST / 05</text>
+  </g>
+  <g transform="rotate(-2 480 580)">
+    <rect x="278" y="344" width="214" height="158" fill="#0b0b0b"/>
+    <text x="298" y="420" font-family="Arial Black, Arial, sans-serif" font-size="46" font-weight="900" fill="#ff4d17">LIVE</text>
+    <text x="298" y="466" font-family="Arial Black, Arial, sans-serif" font-size="46" font-weight="900" fill="#d9ff2f">TONIGHT</text>
+    <text x="298" y="486" font-family="monospace" font-size="12" letter-spacing="2" fill="#f2efe7">06 / BASEMENT</text>
+  </g>
+  <g transform="rotate(2 730 580)">
+    <rect x="510" y="344" width="214" height="158" fill="#ff4d17"/>
+    <circle cx="617" cy="423" r="52" fill="none" stroke="#f2efe7" stroke-width="14"/>
+    <text x="528" y="482" font-family="monospace" font-size="14" letter-spacing="2" fill="#0b0b0b">ALL NIGHT / 07</text>
+  </g>
+  <g transform="rotate(-1 870 580)">
+    <rect x="742" y="344" width="214" height="158" fill="#2b4bff"/>
+    <rect x="762" y="364" width="174" height="70" fill="#d9ff2f"/>
+    <text x="772" y="412" font-family="Arial Black, Arial, sans-serif" font-size="30" font-weight="900" fill="#0b0b0b">MISSING</text>
+    <text x="760" y="482" font-family="monospace" font-size="14" letter-spacing="2" fill="#f2efe7">CAT / 08</text>
+  </g>
+  <g transform="rotate(-1.5 260 700)">
+    <rect x="46" y="526" width="214" height="158" fill="#e6e1d4" stroke="#0b0b0b" stroke-width="3"/>
+    <text x="66" y="600" font-family="Arial Black, Arial, sans-serif" font-size="58" font-weight="900" fill="#0b0b0b" font-style="italic">SOLD</text>
+    <text x="66" y="634" font-family="monospace" font-size="14" letter-spacing="2" fill="#6e675b">OUT / 09</text>
+  </g>
+  <g transform="rotate(2 520 700)">
+    <rect x="278" y="526" width="214" height="158" fill="#0b0b0b"/>
+    <rect x="296" y="544" width="178" height="82" fill="url(#mini-dots)"/>
+    <text x="298" y="660" font-family="monospace" font-size="14" letter-spacing="2" fill="#d9ff2f">XEROX / 10</text>
+  </g>
+  <g transform="rotate(-1 760 700)">
+    <rect x="510" y="526" width="214" height="158" fill="#d9ff2f"/>
+    <text x="530" y="640" font-family="Arial Black, Arial, sans-serif" font-size="90" font-weight="900" fill="#0b0b0b">11</text>
+    <text x="528" y="664" font-family="monospace" font-size="13" letter-spacing="2" fill="#0b0b0b">HAND STAPLED</text>
+  </g>
+  <g transform="rotate(1.5 890 700)">
+    <rect x="742" y="526" width="214" height="158" fill="#ff4d17"/>
+    <text x="762" y="600" font-family="Arial Black, Arial, sans-serif" font-size="40" font-weight="900" fill="#0b0b0b">FREE</text>
+    <text x="762" y="636" font-family="Arial Black, Arial, sans-serif" font-size="40" font-weight="900" fill="#f2efe7">ENTRY</text>
+    <text x="762" y="664" font-family="monospace" font-size="13" letter-spacing="2" fill="#0b0b0b">12 / TONIGHT</text>
+  </g>
+</svg>

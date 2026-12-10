@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <pattern id="twill" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+      <rect width="4" height="8" fill="#ffffff" opacity="0.06"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="1000" fill="#1b2a48"/>
+  <rect width="800" height="1000" fill="url(#twill)"/>
+  <rect x="54" y="64" width="692" height="872" fill="none" stroke="#f2efe7" stroke-width="3" stroke-dasharray="10 8" opacity="0.45"/>
+  <text x="34" y="330" font-family="Arial Black, Arial, sans-serif" font-size="196" font-weight="900" letter-spacing="-9" fill="#a9bde3">DENIM</text>
+  <text x="40" y="446" font-family="Arial Black, Arial, sans-serif" font-size="82" font-weight="900" letter-spacing="-2" fill="#d9ff2f">IS A</text>
+  <text x="40" y="536" font-family="Arial Black, Arial, sans-serif" font-size="82" font-weight="900" letter-spacing="-2" fill="#d9ff2f">LANGUAGE</text>
+  <g transform="rotate(3 400 730)">
+    <rect x="110" y="612" width="580" height="244" fill="#24406b" stroke="#f2efe7" stroke-width="3" stroke-dasharray="9 7"/>
+    <text x="138" y="672" font-family="monospace" font-size="21" letter-spacing="4" fill="#f2efe7">SELVEDGE / 14OZ</text>
+    <text x="138" y="712" font-family="monospace" font-size="21" letter-spacing="4" fill="#f2efe7">WASHED BY HAND</text>
+    <text x="138" y="752" font-family="monospace" font-size="16" letter-spacing="3" fill="#a9bde3">WOULD RATHER BE WORN IN</text>
+    <text x="138" y="820" font-family="Arial Black, Arial, sans-serif" font-size="34" font-weight="900" letter-spacing="1" fill="#d9ff2f">EST. 2026</text>
+    <circle cx="628" cy="660" r="11" fill="#d9ff2f"/>
+    <circle cx="628" cy="748" r="11" fill="#d9ff2f"/>
+  </g>
+  <text x="40" y="964" font-family="monospace" font-size="18" letter-spacing="4" fill="#f2efe7">DENIM IS A LANGUAGE / SILK OKAFOR</text>
+</svg>

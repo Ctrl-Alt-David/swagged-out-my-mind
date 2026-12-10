@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700">
+  <defs>
+    <pattern id="twill2" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">
+      <rect width="4" height="9" fill="#ffffff" opacity="0.06"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="700" fill="#22345a"/>
+  <rect width="1000" height="700" fill="url(#twill2)"/>
+  <path d="M80 120 L920 120 L920 580 L80 580 Z" fill="none" stroke="#ff4d17" stroke-width="4" stroke-dasharray="12 9"/>
+  <path d="M80 220 L920 220" stroke="#ff4d17" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
+  <path d="M80 470 L920 470" stroke="#ff4d17" stroke-width="3" stroke-dasharray="10 8" opacity="0.8"/>
+  <g fill="#d9ff2f">
+    <circle cx="130" cy="160" r="13"/>
+    <circle cx="870" cy="160" r="13"/>
+    <circle cx="130" cy="540" r="13"/>
+    <circle cx="870" cy="540" r="13"/>
+  </g>
+  <text x="80" y="330" font-family="Arial Black, Arial, sans-serif" font-size="88" font-weight="900" letter-spacing="-3" fill="#a9bde3">SELVEDGE</text>
+  <text x="82" y="382" font-family="monospace" font-size="20" letter-spacing="5" fill="#f2efe7">14OZ / RAW / WORN IN</text>
+  <text x="82" y="640" font-family="monospace" font-size="16" letter-spacing="4" fill="#f2efe7">DETAIL 02 — DENIM MACRO</text>
+  <rect x="760" y="560" width="160" height="52" fill="#ff4d17"/>
+  <text x="778" y="596" font-family="Arial Black, Arial, sans-serif" font-size="26" font-weight="900" fill="#0b0b0b">REPAIRED</text>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">
+  <defs>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.3" stop-color="#9a9a9a"/>
+      <stop offset="0.48" stop-color="#f4f4f4"/>
+      <stop offset="0.52" stop-color="#4a4a4a"/>
+      <stop offset="0.72" stop-color="#c9c9c9"/>
+      <stop offset="1" stop-color="#ffffff"/>
+    </linearGradient>
+    <pattern id="grid" width="100" height="100" patternUnits="userSpaceOnUse">
+      <path d="M100 0 L0 0 0 100" fill="none" stroke="#f2efe7" stroke-width="1" opacity="0.12"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="1000" fill="#0b0b0b"/>
+  <rect width="1000" height="1000" fill="url(#grid)"/>
+  <text x="46" y="150" font-family="monospace" font-size="20" letter-spacing="6" fill="#d9ff2f">SIGNAGE STUDY / 001</text>
+  <text x="34" y="530" font-family="Arial Black, Arial, sans-serif" font-size="206" font-weight="900" letter-spacing="-10" fill="#2b4bff" opacity="0.65">CHROME</text>
+  <text x="30" y="520" font-family="Arial Black, Arial, sans-serif" font-size="206" font-weight="900" letter-spacing="-10" fill="url(#chrome)" stroke="#f2efe7" stroke-width="2">CHROME</text>
+  <text x="42" y="650" font-family="Arial Black, Arial, sans-serif" font-size="86" font-weight="900" letter-spacing="-3" fill="#d9ff2f">TYPE &amp;</text>
+  <text x="42" y="740" font-family="Arial Black, Arial, sans-serif" font-size="86" font-weight="900" letter-spacing="-3" fill="#f2efe7">CONCRETE</text>
+  <text x="42" y="826" font-family="monospace" font-size="22" letter-spacing="6" fill="#ff4d17">WALLS THAT TALK BACK</text>
+  <path d="M792 120 l26 78 78 26 -78 26 -26 78 -26 -78 -78 -26 78 -26 z" fill="#d9ff2f"/>
+  <rect x="42" y="900" width="916" height="2" fill="#f2efe7" opacity="0.35"/>
+  <text x="42" y="948" font-family="monospace" font-size="18" letter-spacing="5" fill="#6e675b">NOT IN A DESIGN ANNUAL / STILL BETTER</text>
+  <text x="790" y="948" font-family="monospace" font-size="18" letter-spacing="5" fill="#6e675b">SILK OKAFOR</text>
+</svg>
