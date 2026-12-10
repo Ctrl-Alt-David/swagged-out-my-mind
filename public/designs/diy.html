@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23c8ff00'/%3E%3Ctext x='32' y='46' font-family='Arial' font-size='40' font-weight='bold' text-anchor='middle' fill='%23111'%3ES%3C/text%3E%3C/svg%3E">
+<title>swagged out my mind — DIY direction</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --paper: #ece7d9;
+    --paper-2: #f6f2e7;
+    --ink: #111110;
+    --pink: #ff2d78;
+    --blue: #2937ff;
+    --grey: #6d685e;
+    --disp: "Archivo Black", Impact, sans-serif;
+    --type: "Special Elite", "Courier New", monospace;
+    --marker: "Permanent Marker", cursive;
+    --mono: "Space Mono", monospace;
+  }
+  html { scroll-behavior: smooth; overflow-x: clip; }
+  body {
+    background: var(--paper); color: var(--ink); font-family: var(--type);
+    overflow-x: clip; position: relative;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+    opacity: .16; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  }
+  a { color: inherit; text-decoration: none; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+  .halftone {
+    background-image: radial-gradient(var(--ink) 1px, transparent 1.25px);
+    background-size: 5px 5px;
+  }
+  .barcode {
+    height: 26px; width: 96px;
+    background-image: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 9px);
+  }
+  .tape {
+    position: absolute; width: 110px; height: 28px; z-index: 5;
+    background: rgba(238, 224, 174, .78);
+    box-shadow: 0 1px 0 rgba(0,0,0,.08);
+    clip-path: polygon(2% 8%, 98% 0, 100% 92%, 0 100%);
+  }
+  .tape::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.3) 0 1px, transparent 1px 3px); opacity: .5; }
+
+  /* ---------- top strip ---------- */
+  .strip {
+    border-bottom: 2px solid var(--ink);
+    background: var(--paper-2);
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    padding: 8px 28px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    font-family: var(--mono);
+  }
+  .strip .free { color: var(--pink); font-weight: 700; }
+  .strip .mid { display: flex; align-items: center; gap: 8px; }
+  .strip .scissors { font-size: 16px; }
+  .strip .dash { flex: 1; border-top: 1px dashed var(--ink); opacity: .4; }
+
+  /* ---------- header ---------- */
+  header.site { padding: 22px 28px 18px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+  .logo { display: flex; align-items: center; gap: 7px; font-family: var(--disp); text-transform: uppercase; line-height: .9; }
+  .logo .w1 {
+    background: var(--ink); color: var(--paper); font-size: 25px; padding: 8px 9px 7px;
+    transform: rotate(-1.5deg); display: inline-block; letter-spacing: -.03em;
+  }
+  .logo .w2 { font-size: 25px; letter-spacing: -.04em; border-bottom: 4px solid var(--pink); padding: 0 2px; transform: rotate(1deg); }
+  .logo .w3 { font-family: var(--marker); font-size: 22px; color: var(--pink); transform: rotate(-3deg); text-transform: lowercase; }
+  nav.main { display: flex; align-items: center; gap: 8px; }
+  nav.main a {
+    font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    background: var(--paper-2); border: 2px solid var(--ink); padding: 8px 11px;
+    box-shadow: 3px 3px 0 var(--ink); transform: rotate(-1deg); transition: .15s;
+  }
+  nav.main a:nth-child(2) { transform: rotate(1.2deg); background: #f9e0e9; }
+  nav.main a:nth-child(3) { transform: rotate(-.6deg); }
+  nav.main a:hover { transform: rotate(0) translate(2px,2px); box-shadow: 1px 1px 0 var(--ink); background: var(--pink); }
+  .join {
+    font-family: var(--disp); font-size: 13px; text-transform: uppercase; background: var(--pink); color: #fff;
+    padding: 11px 15px; border: 2px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); transform: rotate(2deg);
+  }
+
+  /* ---------- hero ---------- */
+  .hero { padding-block: 34px 20px; }
+  .hero-grid { display: grid; grid-template-columns: 1.08fr .92fr; gap: 34px; align-items: center; }
+  .kicker {
+    display: inline-block; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
+    border: 2px solid var(--ink); padding: 7px 11px; background: var(--paper-2);
+    transform: rotate(-1deg); margin-bottom: 24px;
+  }
+  .kicker b { color: var(--pink); }
+  h1.display {
+    font-family: var(--disp); text-transform: uppercase; letter-spacing: -.045em;
+    font-size: clamp(62px, 8.6vw, 124px); line-height: .84;
+  }
+  h1.display .line { display: block; }
+  h1.display .post {
+    display: inline-block; background: var(--pink); color: #fff; padding: 0 12px 4px;
+    transform: rotate(-2deg); margin-top: 8px; box-shadow: 7px 7px 0 var(--ink);
+    position: relative; overflow: hidden;
+  }
+  h1.display .post::after {
+    content: ""; position: absolute; inset: 0; opacity: .25;
+    background-image: radial-gradient(#fff 1px, transparent 1.3px); background-size: 5px 5px; mix-blend-mode: screen;
+  }
+  h1.display .post span { position: relative; z-index: 1; }
+  .marker-note {
+    font-family: var(--marker); color: var(--blue); font-size: clamp(20px, 2vw, 28px);
+    transform: rotate(-3deg); margin: 18px 0 0 4px; line-height: 1.1;
+  }
+  .marker-note::before { content: "↳ "; }
+  .hero-copy { margin-top: 22px; font-size: 16px; line-height: 1.65; max-width: 47ch; color: #33302a; }
+  .hero-copy b { background: linear-gradient(transparent 55%, rgba(255,45,120,.4) 55%); font-weight: 400; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; align-items: center; }
+  .btn-black {
+    font-family: var(--disp); text-transform: uppercase; font-size: 14px; letter-spacing: .02em;
+    background: var(--ink); color: var(--paper); padding: 15px 22px; border: 2px solid var(--ink);
+    box-shadow: 5px 5px 0 var(--pink); transform: rotate(-1deg); transition: .15s; display: inline-block;
+  }
+  .btn-black:hover { transform: rotate(0) translate(2px,2px); box-shadow: 2px 2px 0 var(--pink); }
+  .btn-ghost {
+    font-family: var(--mono); font-weight: 700; text-transform: uppercase; font-size: 11px;
+    border-bottom: 2px solid var(--ink); padding: 5px 2px; transform: rotate(1deg);
+  }
+  .btn-ghost:hover { color: var(--pink); border-color: var(--pink); }
+  .small-stamp {
+    margin-top: 30px; display: flex; align-items: center; gap: 18px; font-family: var(--mono);
+    font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--grey);
+  }
+  .small-stamp .barcode { height: 20px; width: 74px; opacity: .8; }
+
+  /* collage */
+  .collage { position: relative; height: 590px; }
+  .paste {
+    position: absolute; background: var(--paper-2); padding: 12px 12px 16px;
+    box-shadow: 6px 8px 0 rgba(17,17,16,.18);
+  }
+  .paste img { filter: grayscale(1) contrast(1.18) brightness(1.03); }
+  .paste.back { width: 58%; height: 64%; left: 0; top: 3%; transform: rotate(-6deg); z-index: 2; }
+  .paste.main { width: 77%; height: 79%; right: 0; bottom: 0; transform: rotate(2.5deg); z-index: 3; }
+  .paste.main .cap {
+    font-family: var(--marker); font-size: 16px; transform: rotate(-2deg);
+    margin-top: 8px; display: flex; justify-content: space-between; color: #222;
+  }
+  .paste.main .cap span:last-child { font-family: var(--mono); font-size: 10px; transform: rotate(1deg); }
+  .collage .tape.t1 { left: 6%; top: 1%; transform: rotate(-13deg); }
+  .collage .tape.t2 { right: 4%; bottom: 20%; transform: rotate(18deg); }
+  .collage .tape.t3 { left: 16%; bottom: 5%; transform: rotate(-5deg); width: 90px; }
+  .stamp-circle {
+    position: absolute; z-index: 6; right: -8px; top: 2%;
+    width: 118px; height: 118px; border: 3px solid var(--pink); border-radius: 50%;
+    display: grid; place-items: center; text-align: center; color: var(--pink);
+    font-family: var(--disp); font-size: 13px; line-height: 1.15; text-transform: uppercase;
+    transform: rotate(11deg); background: rgba(236,231,217,.65);
+  }
+  .stamp-circle::after { content: ""; position: absolute; inset: 7px; border: 1px dashed currentColor; border-radius: 50%; }
+  .scrap-sticker {
+    position: absolute; z-index: 7; left: 2%; bottom: 0;
+    background: var(--blue); color: #fff; font-family: var(--mono); font-weight: 700;
+    font-size: 11px; letter-spacing: .08em; padding: 8px 11px; transform: rotate(-4deg);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .scrap-sticker b { color: #ffe600; }
+
+  /* ticker */
+  .ticker {
+    background: var(--ink); color: var(--paper); margin: 26px 0 0; padding: 15px 0;
+    transform: rotate(-0.6deg); width: 100%;
+    overflow: hidden; white-space: nowrap; border-top: 3px solid var(--pink); border-bottom: 3px solid var(--pink);
+  }
+  .ticker-track { display: inline-block; font-family: var(--disp); font-size: 20px; letter-spacing: .02em; text-transform: uppercase; }
+  .ticker-track span { margin: 0 20px; }
+  .ticker-track i { color: var(--pink); font-style: normal; }
+
+  /* ---------- in this issue ---------- */
+  .issue { padding-block: 74px 64px; }
+  .issue-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 54px; }
+  .sec-title { font-family: var(--disp); text-transform: uppercase; font-size: clamp(36px, 4.4vw, 62px); letter-spacing: -.04em; line-height: .9; }
+  .sec-title .hl { background: var(--pink); color: #fff; padding: 0 7px; display: inline-block; transform: rotate(-1deg); }
+  .sec-sub { font-family: var(--marker); color: var(--blue); font-size: 19px; transform: rotate(-1deg); margin-top: 10px; }
+  .contents { margin-top: 30px; border-top: 3px solid var(--ink); }
+  .contents a {
+    display: flex; align-items: baseline; gap: 14px; padding: 17px 2px; border-bottom: 1px dashed #9b9486;
+    transition: .15s;
+  }
+  .contents a:hover { background: var(--paper-2); padding-left: 8px; }
+  .contents .pg { font-family: var(--mono); font-size: 11px; width: 34px; color: var(--pink); font-weight: 700; }
+  .contents .t { font-family: var(--type); font-size: 20px; flex: 1; }
+  .contents .t small { display: block; font-family: var(--mono); font-size: 10px; color: var(--grey); margin-top: 4px; letter-spacing: .03em; }
+  .contents .tag { font-family: var(--mono); font-size: 9px; border: 1px solid var(--ink); padding: 3px 6px; text-transform: uppercase; transform: rotate(-2deg); }
+  .note-box {
+    background: var(--paper-2); border: 2px solid var(--ink); box-shadow: 7px 7px 0 var(--ink);
+    padding: 28px 26px; transform: rotate(1deg); position: relative; align-self: start;
+  }
+  .note-box .tape { top: -15px; left: 50%; margin-left: -55px; transform: rotate(-2deg); }
+  .note-box h3 { font-family: var(--disp); text-transform: uppercase; font-size: 24px; margin-bottom: 14px; }
+  .note-box p { font-size: 15px; line-height: 1.7; margin-bottom: 14px; }
+  .note-box p:last-of-type { margin-bottom: 0; }
+  .note-box .sig { font-family: var(--marker); font-size: 20px; color: var(--pink); transform: rotate(-3deg); display: inline-block; margin-top: 18px; }
+  .note-box .stamp {
+    position: absolute; right: -16px; bottom: -18px; border: 3px double var(--pink); color: var(--pink);
+    font-family: var(--mono); font-weight: 700; font-size: 10px; letter-spacing: .1em; padding: 7px 9px;
+    transform: rotate(-9deg); background: rgba(236,231,217,.8); text-transform: uppercase;
+  }
+
+  /* ---------- paste up ---------- */
+  .pasteup { padding-block: 10px 80px; }
+  .pasteup-head { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 36px; }
+  .pasteup-head .right { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; transform: rotate(-2deg); color: var(--grey); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 34px; }
+  .card {
+    background: var(--paper-2); border: 2px solid var(--ink); box-shadow: 6px 7px 0 rgba(17,17,16,.22);
+    padding: 11px 11px 12px; position: relative; transition: transform .2s;
+  }
+  .card:nth-child(1) { transform: rotate(-1.8deg); }
+  .card:nth-child(2) { transform: rotate(1.4deg); margin-top: 18px; }
+  .card:nth-child(3) { transform: rotate(-.8deg); }
+  .card:hover { transform: rotate(0) translateY(-3px); }
+  .card .tape { top: -15px; left: 50%; margin-left: -55px; transform: rotate(-3deg); }
+  .card:nth-child(2) .tape { transform: rotate(4deg); }
+  .card .img { aspect-ratio: 4 / 5; overflow: hidden; border: 1px solid var(--ink); }
+  .card .img img { filter: grayscale(1) contrast(1.16); transition: transform .4s; }
+  .card:hover .img img { transform: scale(1.03); }
+  .card .cap { padding: 12px 2px 2px; }
+  .card .cap h3 { font-family: var(--disp); font-size: 17px; line-height: 1.05; text-transform: uppercase; letter-spacing: -.02em; }
+  .card .cap .meta { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--grey); margin-top: 6px; display: flex; justify-content: space-between; gap: 8px; }
+  .card .cap .note { font-family: var(--marker); color: var(--pink); font-size: 15px; margin-top: 8px; transform: rotate(-2deg); }
+  .card .pin {
+    position: absolute; top: 6px; right: 12px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--pink); box-shadow: 0 2px 0 rgba(0,0,0,.3); z-index: 4;
+  }
+
+  /* cut line */
+  .cutline { display: flex; align-items: center; gap: 14px; margin: 0 0 68px; color: var(--grey); }
+  .cutline .scissors { font-size: 22px; transform: rotate(-8deg); color: var(--ink); }
+  .cutline .dash { flex: 1; border-top: 2px dashed var(--grey); }
+  .cutline .txt { font-family: var(--mono); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+
+  /* open call */
+  .opencall { background: var(--ink); color: var(--paper); padding: 66px 0 72px; position: relative; overflow: hidden; }
+  .opencall::before {
+    content: ""; position: absolute; right: -60px; top: -60px; width: 320px; height: 320px; border-radius: 50%;
+    background-image: radial-gradient(rgba(255,45,120,.5) 1.2px, transparent 1.5px); background-size: 6px 6px;
+    opacity: .55; transform: rotate(8deg);
+  }
+  .call-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 50px; align-items: center; position: relative; }
+  .opencall h2 { font-family: var(--disp); text-transform: uppercase; font-size: clamp(44px, 6.4vw, 92px); line-height: .85; letter-spacing: -.045em; }
+  .opencall h2 .pink { color: var(--pink); }
+  .opencall p { font-size: 16px; line-height: 1.7; color: #d9d4c6; max-width: 46ch; margin-top: 22px; }
+  .opencall .btn-pink {
+    display: inline-block; margin-top: 26px; background: var(--pink); color: #fff; font-family: var(--disp);
+    text-transform: uppercase; font-size: 15px; padding: 16px 24px; border: 2px solid var(--paper);
+    box-shadow: 6px 6px 0 var(--paper); transform: rotate(-1deg); transition: .15s;
+  }
+  .opencall .btn-pink:hover { transform: rotate(0) translate(2px,2px); box-shadow: 2px 2px 0 var(--paper); }
+  .call-card {
+    border: 3px solid var(--paper); padding: 26px 24px; transform: rotate(2deg);
+    background: rgba(255,255,255,.04); position: relative;
+  }
+  .call-card .tape { top: -16px; right: 24px; left: auto; transform: rotate(7deg); }
+  .call-card h3 { font-family: var(--mono); font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--pink); margin-bottom: 16px; }
+  .call-card .row { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px dashed #4c4942; font-family: var(--mono); font-size: 11px; }
+  .call-card .row span:first-child { color: #a39e92; text-transform: uppercase; letter-spacing: .08em; }
+  .call-card .free { font-family: var(--marker); font-size: 24px; color: #ffe600; transform: rotate(-4deg); display: inline-block; margin-top: 18px; }
+
+  /* footer */
+  footer.site { padding: 46px 0 0; }
+  .foot-top { display: grid; grid-template-columns: 1.4fr repeat(3, .6fr); gap: 34px; padding-bottom: 40px; }
+  .foot-brand h3 { font-family: var(--disp); text-transform: uppercase; font-size: 30px; line-height: .92; letter-spacing: -.04em; }
+  .foot-brand h3 span { color: var(--pink); }
+  .foot-brand p { font-size: 14px; line-height: 1.7; margin-top: 14px; max-width: 34ch; color: #3d3a33; }
+  .foot-brand .barcode { margin-top: 16px; height: 22px; width: 90px; }
+  .foot-col h4 { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; margin-bottom: 13px; color: var(--grey); }
+  .foot-col a { display: block; font-size: 15px; padding: 4px 0; }
+  .foot-col a:hover { color: var(--pink); }
+  .foot-bottom {
+    background: var(--ink); color: var(--paper); padding: 15px 28px; margin: 0;
+    display: flex; justify-content: space-between; align-items: center; gap: 20px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase;
+  }
+  .foot-bottom .pink { color: var(--pink); }
+
+  @media (max-width: 950px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 40px; }
+    .collage { height: 540px; max-width: 620px; margin: 0 auto; width: 100%; }
+    .issue-grid { grid-template-columns: 1fr; gap: 40px; }
+    .note-box { transform: none; }
+    .grid-3 { grid-template-columns: 1fr 1fr; }
+    .call-grid { grid-template-columns: 1fr; }
+    .call-card { max-width: 460px; }
+    nav.main a { padding: 7px 9px; font-size: 10px; }
+  }
+  @media (max-width: 700px) {
+    .wrap { padding: 0 18px; }
+    .strip { padding: 8px 18px; font-size: 9px; }
+    .strip .hide-m { display: none; }
+    header.site { padding: 16px 18px 14px; flex-wrap: wrap; gap: 14px; }
+    .logo .w1, .logo .w2 { font-size: 20px; }
+    .logo .w3 { font-size: 18px; }
+    nav.main { order: 3; width: 100%; justify-content: space-between; }
+    nav.main a { flex: 1; text-align: center; }
+    .join { font-size: 11px; padding: 9px 11px; }
+    h1.display { font-size: clamp(54px, 17vw, 84px); }
+    .collage { height: 470px; }
+    .stamp-circle { width: 96px; height: 96px; font-size: 11px; right: 0; }
+    .issue { padding-block: 54px 46px; }
+    .grid-3 { grid-template-columns: 1fr; gap: 34px; }
+    .card:nth-child(2) { margin-top: 0; }
+    .card { max-width: 430px; margin: 0 auto; }
+    .pasteup-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .opencall { padding: 50px 0 56px; }
+    .foot-top { grid-template-columns: 1fr 1fr; }
+    .foot-brand { grid-column: 1 / -1; }
+    .foot-bottom { margin: 0; padding: 14px 18px; flex-direction: column; align-items: flex-start; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="strip">
+  <span class="free">FREE — TAKE ONE</span>
+  <span class="mid hide-m"><span class="dash"></span><span class="scissors">✂</span> ISSUE 001 / XEROX &amp; STAPLE</span>
+  <span class="barcode" aria-hidden="true"></span>
+</div>
+
+<header class="site">
+  <a class="logo" href="#">
+    <span class="w1">SWAGGED</span>
+    <span class="w2">OUT MY</span>
+    <span class="w3">mind</span>
+  </a>
+  <nav class="main">
+    <a href="#">Read</a>
+    <a href="#">Board</a>
+    <a href="#">Write</a>
+  </nav>
+  <a class="join" href="#">Join the zine ↗</a>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-grid">
+      <div>
+        <div class="kicker">A xeroxed zine about <b>fits, art, sound &amp; culture</b></div>
+        <h1 class="display">
+          <span class="line">Wear it.</span>
+          <span class="line">Make it.</span>
+          <span class="line"><span class="post"><span>Post it.</span></span></span>
+        </h1>
+        <p class="marker-note">no gatekeepers, no permission.</p>
+        <p class="hero-copy">Publish your fits, flyers, loops and half-finished ideas. We’ll staple it together and <b>put it on the internet</b>. Built in a bedroom, not a boardroom.</p>
+        <div class="hero-actions">
+          <a class="btn-black" href="#">Start a post ↗</a>
+          <a class="btn-ghost" href="#">Take the tour</a>
+        </div>
+        <div class="small-stamp">
+          <span class="barcode" aria-hidden="true"></span>
+          <span>Est. 2026 · Peckham<br>No ads · No algorithm</span>
+        </div>
+      </div>
+
+      <div class="collage">
+        <figure class="paste back"><img src="../seed/flyers.svg" alt="Flyer Graveyard poster"></figure>
+        <figure class="paste main">
+          <img src="../seed/fits.svg" alt="The Fits That Run the Block poster">
+          <figcaption class="cap"><span>THE FITS THAT RUN THE BLOCK</span><span>p.04</span></figcaption>
+        </figure>
+        <span class="tape t1"></span>
+        <span class="tape t2"></span>
+        <span class="tape t3"></span>
+        <div class="stamp-circle">100% DIY<br>NO ADS</div>
+        <div class="scrap-sticker">XEROXED <b>200</b> TIMES</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker">
+    <div class="ticker-track">
+      <span>FITS</span><i>✕</i><span>ART</span><i>✕</i><span>SOUND</span><i>✕</i><span>CULTURE</span><i>✕</i><span>NO ALGORITHM</span><i>✕</i><span>PRINT IS NOT DEAD</span><i>✕</i><span>FITS</span><i>✕</i><span>ART</span><i>✕</i><span>SOUND</span><i>✕</i><span>CULTURE</span><i>✕</i>
+    </div>
+  </div>
+
+  <section class="issue wrap">
+    <div class="issue-grid">
+      <div>
+        <h2 class="sec-title">In this <span class="hl">issue</span></h2>
+        <p class="sec-sub">four reasons to skip class</p>
+        <div class="contents">
+          <a href="#"><span class="pg">004</span><span class="t">The Fits That Run the Block<small>Nova Ellis · six fits, six routes, one postcode</small></span><span class="tag">Style</span></a>
+          <a href="#"><span class="pg">012</span><span class="t">Flyer Graveyard<small>Dex Mercer · 12 posters that changed my brain</small></span><span class="tag">Art</span></a>
+          <a href="#"><span class="pg">020</span><span class="t">3AM Loops from a Bedroom in Peckham<small>Dex Mercer · the sound of a cracked laptop</small></span><span class="tag">Sound</span></a>
+          <a href="#"><span class="pg">028</span><span class="t">How to Build a Zine in One Night<small>Silk Okafor · staples, glue and bad decisions</small></span><span class="tag">Culture</span></a>
+        </div>
+      </div>
+
+      <aside class="note-box">
+        <span class="tape"></span>
+        <h3>Editor’s note</h3>
+        <p>This is not a magazine. It’s a pile of things we liked enough to photocopy. If you’ve got a fit, a flyer, a loop, or an opinion — that’s the submission.</p>
+        <p>We don’t do trends, we do taste. And taste is cheaper than a PR agency.</p>
+        <span class="sig">— the editors, probably</span>
+        <span class="stamp">Approved by nobody</span>
+      </aside>
+    </div>
+  </section>
+
+  <section class="pasteup wrap">
+    <div class="pasteup-head">
+      <h2 class="sec-title">Paste <span class="hl">up</span></h2>
+      <span class="right">fresh off the copier / not for sale</span>
+    </div>
+    <div class="grid-3">
+      <figure class="card">
+        <span class="pin"></span><span class="tape"></span>
+        <div class="img"><img src="../seed/fits.svg" alt="Fits poster"></div>
+        <figcaption class="cap">
+          <h3>The Fits That Run the Block</h3>
+          <div class="meta"><span>Nova Ellis / Style</span><span>p.04</span></div>
+          <div class="note">wear it like you mean it →</div>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <span class="pin"></span><span class="tape"></span>
+        <div class="img"><img src="../seed/loops.svg" alt="3AM Loops poster"></div>
+        <figcaption class="cap">
+          <h3>3AM Loops from a Bedroom in Peckham</h3>
+          <div class="meta"><span>Dex Mercer / Sound</span><span>p.020</span></div>
+          <div class="note">volume up, curtains shut.</div>
+        </figcaption>
+      </figure>
+      <figure class="card">
+        <span class="pin"></span><span class="tape"></span>
+        <div class="img"><img src="../seed/denim.svg" alt="Denim poster"></div>
+        <figcaption class="cap">
+          <h3>Denim Is a Language</h3>
+          <div class="meta"><span>Nova Ellis / Style</span><span>p.018</span></div>
+          <div class="note">read the seams, not the label.</div>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <div class="cutline wrap">
+    <span class="scissors">✂</span>
+    <span class="dash"></span>
+    <span class="txt">Cut here — keep the good part</span>
+    <span class="dash"></span>
+  </div>
+
+  <section class="opencall">
+    <div class="wrap call-grid">
+      <div>
+        <h2>Send us your<br><span class="pink">fits, flyers<br>&amp; loops.</span></h2>
+        <p>Open call, always open. No submission fees, no taste test, no three-week silence. Post it yourself and we’ll paste it on the wall.</p>
+        <a class="btn-pink" href="#">Submit something ↗</a>
+      </div>
+      <div class="call-card">
+        <span class="tape"></span>
+        <h3>Submission guidelines</h3>
+        <div class="row"><span>What</span><span>Fits / art / sound / culture</span></div>
+        <div class="row"><span>Who</span><span>Anyone with a pulse</span></div>
+        <div class="row"><span>Cost</span><span>£0.00</span></div>
+        <div class="row"><span>Turnaround</span><span>Immediately</span></div>
+        <span class="free">no gatekeepers!</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-top">
+      <div class="foot-brand">
+        <h3>Swagged out<br><span>my mind</span></h3>
+        <p>A street-level zine for the people making it. Write it, shoot it, upload it. No gatekeepers.</p>
+        <div class="barcode" aria-hidden="true"></div>
+      </div>
+      <div class="foot-col">
+        <h4>Read</h4>
+        <a href="#">The feed</a>
+        <a href="#">The board</a>
+        <a href="#">Style</a>
+        <a href="#">Art</a>
+      </div>
+      <div class="foot-col">
+        <h4>Make</h4>
+        <a href="#">Start writing</a>
+        <a href="#">Open call</a>
+        <a href="#">Contributors</a>
+        <a href="#">About</a>
+      </div>
+      <div class="foot-col">
+        <h4>Elsewhere</h4>
+        <a href="#">Instagram</a>
+        <a href="#">Newsletter</a>
+        <a href="#">hello@swagged.dev</a>
+      </div>
+    </div>
+  </div>
+  <div class="foot-bottom">
+    <span>Made on a copier in a bedroom. <span class="pink">Not sponsored. Not sorry.</span></span>
+    <span>© 2026 SOM — Issue 001</span>
+  </div>
+</footer>
+
+</body>
+</html>

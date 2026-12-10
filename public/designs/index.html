@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23c8ff00'/%3E%3Ctext x='32' y='46' font-family='Arial' font-size='40' font-weight='bold' text-anchor='middle' fill='%23111'%3ES%3C/text%3E%3C/svg%3E">
+<title>swagged out my mind — Design directions</title>
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #111110; --panel: #1a1a18; --ink: #f1eee5; --muted: #9b978c;
+    --line: #33322e; --lime: #c8ff00; --pink: #ff2d78; --paper: #e9e2d2;
+    --sans: "Archivo", Arial, sans-serif; --serif: "Newsreader", Georgia, serif;
+  }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 32px; }
+  header { border-bottom: 1px solid var(--line); }
+  .head { display: flex; justify-content: space-between; align-items: center; padding: 22px 0; gap: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--sans); font-weight: 600; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
+  .brand .mark { width: 24px; height: 24px; background: var(--lime); color: #111; display: grid; place-items: center; font-size: 14px; font-weight: 600; }
+  .head .meta { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .hero { padding: 76px 0 52px; }
+  .kicker { color: var(--lime); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 18px; }
+  h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(42px, 6.4vw, 88px); line-height: .98; letter-spacing: -.035em; max-width: 18ch; }
+  h1 em { font-style: italic; }
+  .hero p { color: var(--muted); font-size: 15px; line-height: 1.7; max-width: 56ch; margin-top: 22px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 34px; padding-bottom: 80px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); display: grid; grid-template-columns: 1.05fr .95fr;
+    overflow: hidden; transition: border-color .2s, transform .2s;
+  }
+  .card:hover { border-color: #5c5a53; transform: translateY(-2px); }
+  .preview { background: #24231f; min-height: 330px; position: relative; overflow: hidden; border-right: 1px solid var(--line); }
+  .preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .preview .num {
+    position: absolute; top: 16px; left: 16px; z-index: 2; background: rgba(17,17,16,.82); color: var(--ink);
+    border: 1px solid rgba(255,255,255,.2); padding: 5px 8px; font-size: 9px; letter-spacing: .16em; text-transform: uppercase;
+  }
+  .body { padding: 34px 34px 30px; display: flex; flex-direction: column; align-items: flex-start; }
+  .tag { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; }
+  .body h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(30px, 3.2vw, 42px); letter-spacing: -.025em; line-height: 1; }
+  .body .desc { color: #b4b0a4; font-size: 13.5px; line-height: 1.7; margin-top: 14px; max-width: 44ch; }
+  .swatches { display: flex; gap: 7px; margin-top: 20px; }
+  .swatches span { width: 22px; height: 22px; border: 1px solid rgba(255,255,255,.2); border-radius: 50%; }
+  .spec { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin-top: 20px; font-size: 11px; line-height: 1.6; }
+  .spec dt { color: var(--muted); text-transform: uppercase; letter-spacing: .1em; font-size: 9px; padding-top: 2px; }
+  .spec dd { color: #d6d2c7; }
+  .open { margin-top: 24px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--lime); border-bottom: 1px solid var(--lime); padding-bottom: 4px; }
+  .card:nth-child(2) .open { color: var(--pink); border-color: var(--pink); }
+  .card:nth-child(3) .open { color: var(--paper); border-color: var(--paper); }
+  footer { border-top: 1px solid var(--line); padding: 26px 0 44px; color: var(--muted); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 20px; }
+  @media (max-width: 860px) {
+    .card { grid-template-columns: 1fr; }
+    .preview { min-height: 260px; border-right: 0; border-bottom: 1px solid var(--line); }
+    .hero { padding: 52px 0 40px; }
+    .body { padding: 26px 22px 26px; }
+  }
+  @media (max-width: 620px) {
+    .wrap { padding: 0 18px; }
+    .head .meta { display: none; }
+    footer { flex-direction: column; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap head">
+    <a class="brand" href="#"><span class="mark">S</span> Swagged Out My Mind</a>
+    <span class="meta">Design directions / Issue 01</span>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="kicker">Three ways to frame the same zine</div>
+    <h1>Same content.<br><em>Three different frames.</em></h1>
+    <p>Explorations for the next visual chapter of swagged out my mind. Each direction keeps the brand’s voice and content, but changes the context it sits in — a gallery, a photocopied zine, or a community archive.</p>
+  </section>
+
+  <div class="grid">
+    <a class="card" href="high-art.html">
+      <div class="preview">
+        <span class="num">Direction 01</span>
+        <img src="previews/high-art.jpg" alt="High Art concept preview">
+      </div>
+      <div class="body">
+        <div class="tag">Quiet / Curated / Editorial</div>
+        <h2>High Art</h2>
+        <p class="desc">The zine as a contemporary gallery. Museum labels, plate numbers, curatorial language and acres of white space. The work is treated as art, not content.</p>
+        <div class="swatches">
+          <span style="background:#f4f1e8"></span><span style="background:#131311"></span><span style="background:#c13f21"></span><span style="background:#d3ccbc"></span>
+        </div>
+        <dl class="spec">
+          <dt>Type</dt><dd>Bodoni Moda / Archivo / DM Mono</dd>
+          <dt>Mood</dt><dd>Gallery opening, free admission</dd>
+          <dt>Motifs</dt><dd>Hairlines, plate captions, framed works</dd>
+        </dl>
+        <span class="open">Open concept →</span>
+      </div>
+    </a>
+
+    <a class="card" href="diy.html">
+      <div class="preview">
+        <span class="num">Direction 02</span>
+        <img src="previews/diy.jpg" alt="DIY concept preview">
+      </div>
+      <div class="body">
+        <div class="tag">Loud / Xeroxed / Handmade</div>
+        <h2>DIY</h2>
+        <p class="desc">The zine as a photocopied flyer. Ransom-note type, tape, staples, halftone dots and a bottle of correction fluid. Everything looks made in a bedroom because it was.</p>
+        <div class="swatches">
+          <span style="background:#ece7d9"></span><span style="background:#111110"></span><span style="background:#ff2d78"></span><span style="background:#2937ff"></span>
+        </div>
+        <dl class="spec">
+          <dt>Type</dt><dd>Archivo Black / Special Elite / Permanent Marker</dd>
+          <dt>Mood</dt><dd>Free stack by the door, take one</dd>
+          <dt>Motifs</dt><dd>Tape, halftone, cut lines, stamps</dd>
+        </dl>
+        <span class="open">Open concept →</span>
+      </div>
+    </a>
+
+    <a class="card" href="archival.html">
+      <div class="preview">
+        <span class="num">Direction 03</span>
+        <img src="previews/archival.jpg" alt="Archival concept preview">
+      </div>
+      <div class="body">
+        <div class="tag">Warm / Catalogued / Kept</div>
+        <h2>Archival</h2>
+        <p class="desc">The zine as a community archive. Accession numbers, catalogue cards, photo corners and typewritten metadata. Street culture treated as something worth keeping.</p>
+        <div class="swatches">
+          <span style="background:#e9e2d2"></span><span style="background:#2b241b"></span><span style="background:#8a3a24"></span><span style="background:#47533f"></span>
+        </div>
+        <dl class="spec">
+          <dt>Type</dt><dd>Newsreader / Courier Prime / Archivo</dd>
+          <dt>Mood</dt><dd>Reading room, white gloves optional</dd>
+          <dt>Motifs</dt><dd>File tabs, stamps, catalogue rows</dd>
+        </dl>
+        <span class="open">Open concept →</span>
+      </div>
+    </a>
+  </div>
+</main>
+
+<footer class="wrap">
+  <span>Swagged Out My Mind — concept directions, Dec 2026</span>
+  <span>Non-functional mockups / content reused from the live zine</span>
+</footer>
+
+</body>
+</html>

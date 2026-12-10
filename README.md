@@ -28,6 +28,27 @@ design system and all seeded poster art are hand-built.
 - **Demo content** — 9 posts, 3 authors and original SVG poster artwork seed
   themselves on first run.
 
+## Design directions
+
+Three standalone visual explorations of the same brand live in `public/designs/`.
+They reuse the existing content but reframe it as a gallery, a photocopied zine,
+or a community archive:
+
+| Direction | Concept | Open |
+| --- | --- | --- |
+| **High Art** | Museum labels, plate numbers, Bodoni, acres of white space | `/designs/high-art.html` |
+| **DIY** | Ransom-note type, tape, halftones, photocopier grain | `/designs/diy.html` |
+| **Archival** | Catalogue cards, accession numbers, typewriter metadata | `/designs/archival.html` |
+
+Start at **`/designs/`** for the overview. These are static HTML/CSS mockups
+(no build step), with self-hosted fonts and desktop/mobile screenshots in
+`screenshots/designs/`. Regenerate them with:
+
+```bash
+node scripts/design-shots.mjs
+node scripts/design-previews.mjs
+```
+
 ## Quick start
 
 Requirements: **Node.js 20+** and npm.
