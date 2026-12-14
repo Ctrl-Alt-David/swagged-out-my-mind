@@ -1613,13 +1613,15 @@ a.tag:hover {
   margin-bottom: 1.35em;
 }
 
-.prose > p:first-of-type::first-letter {
+/* the opening word of the first paragraph, set large */
+.prose > p:first-of-type .prose-lede-word {
   font-family: var(--font-display);
-  float: left;
-  font-size: 3.6em;
-  line-height: 0.76;
-  padding: 0.08em 0.12em 0 0;
+  font-weight: 400;
+  font-size: 2.1em;
+  line-height: 1;
+  letter-spacing: -0.04em;
   color: var(--ink);
+  margin-right: 0.05em;
 }
 
 .prose h1,

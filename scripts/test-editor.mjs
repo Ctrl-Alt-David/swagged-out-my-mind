@@ -300,6 +300,8 @@ const article = await page.evaluate(() => {
     bullets: q("ul > li"),
     paragraphs: q("> p"),
     firstParagraphBeforeHeading: !!document.querySelector(".prose > p + h2"),
+    ledes: q(".prose-lede-word"),
+    ledeWord: document.querySelector(".prose > p .prose-lede-word")?.textContent,
   };
 });
 check("seeded post renders blocks", article, {
@@ -308,6 +310,8 @@ check("seeded post renders blocks", article, {
   bullets: 6,
   paragraphs: 6,
   firstParagraphBeforeHeading: true,
+  ledes: 1,
+  ledeWord: "There",
 });
 await page.screenshot({ path: `${outDir}/post-desktop.png`, fullPage: true });
 

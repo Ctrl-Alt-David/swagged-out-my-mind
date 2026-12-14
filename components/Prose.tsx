@@ -113,6 +113,19 @@ type ListItem = {
   children: ListBlock[];
 };
 
+/**
+ * Splits a paragraph's opening word so it can be set large.
+ * Returns null when the word contains inline markup, because cutting
+ * a word out of `**bold**` would leave broken syntax behind.
+ */
+function splitLedeWord(text: string): { word: string; rest: string } | null {
+  const match = /^([^\s]+)(?:\s+([\s\S]*))?$/.exec(text);
+  if (!match) return null;
+  const word = match[1];
+  if (/[*_~`\[\]]/.test(word)) return null;
+  return { word, rest: match[2] ?? "" };
+}
+
 const LIST_LINE = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 const LOOSE_BULLET = /^(\s*)-(?=[A-Za-z_*\[])(.*)$/;
 const RULE_LINE = /^(?:-{3,}|\*{3,}|_{3,})$/;
@@ -254,6 +267,7 @@ export function Prose({ body, className = "" }: { body: string; className?: stri
   const lines = body.replace(/\r\n?/g, "\n").split("\n");
   const blocks: React.ReactNode[] = [];
   let i = 0;
+  let ledeUsed = false;
 
   while (i < lines.length) {
     const line = lines[i];
@@ -340,14 +354,31 @@ export function Prose({ body, className = "" }: { body: string; className?: stri
 
     blocks.push(
       <p key={`p-${i}`}>
-        {paragraph.map((text, index) => (
-          <React.Fragment key={`p-${i}-${index}`}>
-            {index > 0 ? <br /> : null}
-            {renderInline(text, `p-${i}-${index}`)}
-          </React.Fragment>
-        ))}
+        {paragraph.map((text, index) => {
+          const lede = !ledeUsed ? splitLedeWord(text) : null;
+          if (index === 0 && lede) {
+            ledeUsed = true;
+            return (
+              <React.Fragment key={`p-${i}-0`}>
+                <span className="prose-lede-word">{lede.word}</span>
+                {lede.rest ? " " : null}
+                {lede.rest
+                  ? renderInline(lede.rest, `p-${i}-0`)
+                  : null}
+              </React.Fragment>
+            );
+          }
+
+          return (
+            <React.Fragment key={`p-${i}-${index}`}>
+              {index > 0 ? <br /> : null}
+              {renderInline(text, `p-${i}-${index}`)}
+            </React.Fragment>
+          );
+        })}
       </p>
     );
+    ledeUsed = true;
   }
 
   return <div className={`prose ${className}`.trim()}>{blocks}</div>;
