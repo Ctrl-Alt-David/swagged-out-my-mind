@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MarkdownEditor } from "./MarkdownEditor";
 import { Prose } from "./Prose";
 
 const CATS = ["STYLE", "ART", "SOUND", "CULTURE"] as const;
@@ -26,7 +27,7 @@ export function WriteForm() {
   const [gallery, setGallery] = useState<File[]>([]);
   const [galleryPreviews, setGalleryPreviews] = useState<string[]>([]);
   const [audio, setAudio] = useState<File | null>(null);
-  const [preview, setPreview] = useState(false);
+  const [mode, setMode] = useState<"write" | "preview">("write");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -161,37 +162,44 @@ export function WriteForm() {
         <div className="write-field">
           <div className="write-label">
             <label htmlFor="post-body">Body</label>
-            <button
-              type="button"
-              onClick={() => setPreview((v) => !v)}
-              style={{ textDecoration: "underline", textTransform: "uppercase" }}
-            >
-              {preview ? "Back to edit" : "Preview"}
-            </button>
+            <div className="md-tabs" role="tablist" aria-label="Editor mode">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "write"}
+                className={`md-tab ${mode === "write" ? "active" : ""}`}
+                onClick={() => setMode("write")}
+              >
+                Write
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "preview"}
+                className={`md-tab ${mode === "preview" ? "active" : ""}`}
+                onClick={() => setMode("preview")}
+              >
+                Preview
+              </button>
+            </div>
           </div>
-          {preview ? (
-            <div
-              style={{
-                border: "2px solid var(--ink)",
-                background: "var(--white)",
-                padding: "24px 22px",
-                minHeight: 380,
-              }}
-            >
+          {mode === "preview" ? (
+            <div className="md-preview">
               {body.trim() ? (
                 <Prose body={body} />
               ) : (
-                <p style={{ color: "var(--muted)" }}>Nothing to preview yet. Write something.</p>
+                <p className="md-preview-empty">
+                  Nothing to preview yet. Switch to Write and start typing.
+                </p>
               )}
             </div>
           ) : (
-            <textarea
+            <MarkdownEditor
               id="post-body"
-              className="write-textarea"
               value={body}
-              onChange={(e) => setBody(e.target.value)}
+              onChange={setBody}
               placeholder={
-                "Start with the thing you can't stop thinking about.\n\n## Use headings\n\n> Quote someone.\n\n- Make a list\n- Keep it honest"
+                "Start with the thing you can't stop thinking about.\n\n## Use headings\n\n> Quote someone.\n\n- Make a list\n- Keep it honest\n\n1. Or number it\n2. However you like"
               }
             />
           )}
@@ -199,7 +207,11 @@ export function WriteForm() {
             <span>
               {words} words · {mins} min read
             </span>
-            <span>## heading · &gt; quote · - list · **bold**</span>
+            <span>
+              {mode === "write"
+                ? "Select text to format · Enter carries lists on"
+                : "How it will look when published"}
+            </span>
           </div>
         </div>
 

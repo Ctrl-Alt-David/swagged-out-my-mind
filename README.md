@@ -14,19 +14,41 @@ design system and all seeded poster art are hand-built.
 
 - **Feed & explore** — a magazine-style home feed plus a masonry pinboard with
   category filters and full-text search across titles, tags and bodies.
-- **Posts** — long-form markdown-ish prose, cover image, gallery (up to 6
-  images), audio embeds, tags, reading time and related posts.
+- **Posts** — long-form Markdown prose with headings, quotes, nested and task
+  lists, inline code, code blocks, rules and links, plus cover image, gallery
+  (up to 6 images), audio embeds, tags, reading time and related posts.
 - **Real accounts** — email + password signup, login with email *or* handle,
   scrypt password hashing and HMAC-signed, httpOnly session cookies.
 - **Social actions** — like, save/pin and comment on any post.
-- **Write page** — publish with a cover, gallery images and an audio file.
-  Original uploads are stored locally and streamed back through
-  `/api/media/[name]`.
+- **Write page** — a proper Markdown editor with a formatting toolbar,
+  `Ctrl/Cmd + B / I / K`, smart Enter that continues lists and quotes,
+  Tab indentation, live preview, and cover/gallery/audio uploads. Original
+  uploads are stored locally and streamed back through `/api/media/[name]`.
 - **Profiles** — author bios, post counts, likes received and their published work.
 - **Responsive zine UI** — acid-lime/black/orange palette, oversized display
   type, marquee ticker, sticker labels and a two-column mobile pinboard.
 - **Demo content** — 9 posts, 3 authors and original SVG poster artwork seed
   themselves on first run.
+
+## Writing & formatting
+
+The editor and the post renderer share one forgiving Markdown dialect. Unlike
+strict Markdown, quotes and lists can interrupt a paragraph without a blank
+line — because that is how people actually type.
+
+- **Headings** — `## Section` (`#`–`######`; H2/H3 in the toolbar)
+- **Quote** — `> "Say it once, say it loud."`
+- **Lists** — `- item` or `1. item`; press **Tab** to nest, **Enter** to
+  continue, **Enter** on an empty item to exit
+- **Tasks** — `- [ ] to do` / `- [x] done`
+- **Emphasis** — `**bold**`, `*italic*`, `~~strike~~`, `` `inline code` ``
+- **Links** — `[label](https://example.com)`
+- **Code blocks** — fenced with three backticks
+- **Divider** — `---`
+- **Line breaks** — a single newline inside a paragraph (`Shift+Enter`)
+
+Select text and use the toolbar, or type the Markdown directly. The **Preview**
+tab renders the body exactly as it will appear on the published post.
 
 ## Design directions
 
@@ -123,6 +145,7 @@ These are development helpers, not required to run the app:
 
 ```bash
 node scripts/test-flow.mjs      # end-to-end smoke test (login, post, like, save, comment)
+node scripts/test-editor.mjs    # editor + renderer checks, and screenshots/editor/
 node scripts/cleanup-test.mjs   # remove smoke-test posts/users/uploads
 node scripts/shots.mjs          # regenerate screenshots/ with headless Chrome
 ```
