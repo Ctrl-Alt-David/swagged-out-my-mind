@@ -1,0 +1,19 @@
+import { spawn } from "node:child_process";
+import path from "node:path";
+
+// Production launcher used by `npm start` and hosts like Render:
+// honours PORT and binds to all interfaces.
+const port = process.env.PORT || "3000";
+const host = process.env.HOST || "0.0.0.0";
+const nextBin = path.join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+
+const child = spawn(process.execPath, [nextBin, "start", "-H", host, "-p", port], {
+  stdio: "inherit",
+  env: process.env,
+});
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => child.kill(signal));
+}
+
+child.on("exit", (code) => process.exit(code ?? 0));

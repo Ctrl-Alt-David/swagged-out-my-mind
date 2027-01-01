@@ -43,6 +43,7 @@ export async function saveUpload(file: File, kind: "image" | "audio"): Promise<s
 
   const name = `${crypto.randomUUID()}.${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   fs.writeFileSync(path.join(UPLOADS_DIR, name), buffer);
   return `/api/media/${name}`;
 }

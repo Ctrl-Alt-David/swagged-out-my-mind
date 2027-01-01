@@ -3,10 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { hashPassword } from "./password";
 
-export const DATA_DIR = path.join(process.cwd(), "data");
+// Where the SQLite database and uploaded media live. On a host with a
+// persistent disk (e.g. Render) point DATA_DIR at the disk mount.
+export const DATA_DIR = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : path.join(process.cwd(), "data");
 export const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
-
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -583,6 +585,7 @@ Then go break it.`,
 }
 
 function createDb(): Database.Database {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   const instance = new Database(path.join(DATA_DIR, "zine.db"));
   instance.pragma("journal_mode = WAL");
   instance.pragma("busy_timeout = 5000");
@@ -595,6 +598,16 @@ function createDb(): Database.Database {
 
 const globalForDb = globalThis as unknown as { __zineDb?: Database.Database };
 
-export const db: Database.Database = globalForDb.__zineDb ?? createDb();
+function getDb(): Database.Database {
+  if (!globalForDb.__zineDb) globalForDb.__zineDb = createDb();
+  return globalForDb.__zineDb;
+}
 
-if (process.env.NODE_ENV !== "production") globalForDb.__zineDb = db;
+// Opened lazily on first query, so `next build` never needs the data disk.
+export const db: Database.Database = new Proxy({} as Database.Database, {
+  get(_target, prop) {
+    const instance = getDb();
+    const value = Reflect.get(instance, prop, instance);
+    return typeof value === "function" ? value.bind(instance) : value;
+  },
+});

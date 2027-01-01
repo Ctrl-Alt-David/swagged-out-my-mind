@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { cookies } from "next/headers";
-import { db } from "./db";
+import { DATA_DIR, db } from "./db";
 import type { User } from "./types";
 
 const COOKIE_NAME = "som_session";
@@ -13,9 +13,8 @@ let cachedSecret: string | null = null;
 function getSecret(): string {
   if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
   if (cachedSecret) return cachedSecret;
-  const dir = path.join(process.cwd(), "data");
-  fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, ".secret");
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const file = path.join(DATA_DIR, ".secret");
   if (fs.existsSync(file)) {
     cachedSecret = fs.readFileSync(file, "utf8").trim();
     return cachedSecret;

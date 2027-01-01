@@ -110,12 +110,45 @@ The login screen also has a **Fill demo details** shortcut.
 - **Limits:** images up to 10 MB (JPG, PNG, WEBP, GIF, AVIF); audio up to 20 MB
   (MP3, WAV, OGG, M4A, WEBM).
 
-Optional environment variables:
+Optional environment variables (see `.env.example`):
 
 ```bash
-AUTH_SECRET=change-me            # otherwise generated in data/.secret
+DATA_DIR=./data                  # where the SQLite DB + uploads live
+AUTH_SECRET=change-me            # otherwise generated in $DATA_DIR/.secret
 NEXT_PUBLIC_SITE_URL=https://example.com   # metadata base URL
 ```
+
+## Deploy on Render
+
+Render runs the app as a long-lived Node server with a persistent disk, so the
+SQLite database and uploads work unchanged. A disk requires a paid instance
+type (Starter or higher); free services have an ephemeral filesystem.
+
+**Option A — Blueprint (quickest):**
+
+1. Push this repo to GitHub.
+2. In the Render dashboard, choose **New → Blueprint** and pick the repo.
+3. Render reads `render.yaml` and creates the web service, a 1 GB disk mounted
+   at `/var/data`, `DATA_DIR=/var/data`, and a generated `AUTH_SECRET`.
+4. Set `NEXT_PUBLIC_SITE_URL` to your Render URL
+   (`https://<service-name>.onrender.com`) when prompted, or afterwards in
+   **Environment** (then redeploy).
+
+**Option B — Manual web service:**
+
+1. **New → Web Service**, connect the GitHub repo.
+2. Runtime **Node**, build command `npm ci && npm run build`, start command
+   `npm run start`. The start script listens on `PORT` on `0.0.0.0`.
+3. Add a disk: mount path `/var/data`, any size.
+4. Add environment variables: `DATA_DIR=/var/data`,
+   `AUTH_SECRET=<random hex>`, `NEXT_PUBLIC_SITE_URL=https://<your-url>`,
+   `NODE_VERSION=22.16.0`.
+5. Create the service and wait for the first deploy to finish.
+
+The database schema and demo content seed themselves on the first request.
+Uploads and new accounts persist on the disk across deploys and restarts.
+Note: a fresh disk starts with only the seeded content — the local
+`data/zine.db` (and your local "Ego" post) is not part of the repo.
 
 ## Project structure
 
