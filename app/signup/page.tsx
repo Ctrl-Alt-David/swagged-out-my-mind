@@ -29,7 +29,6 @@ export default async function SignupPage({ searchParams }: Props) {
             <br />
             on the <em>wall</em>.
           </h2>
-          <p className="auth-art-sub">Free account · your posts · your board · your people</p>
         </div>
       </div>
 
