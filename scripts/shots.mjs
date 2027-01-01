@@ -5,16 +5,14 @@ const executablePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.e
 const outDir = "screenshots";
 fs.mkdirSync(outDir, { recursive: true });
 
+const base = process.env.BASE_URL || "http://localhost:3000";
 const pages = [
-  ["home-full", "http://localhost:3000", { width: 1440, height: 1000 }],
-  ["explore", "http://localhost:3000/explore", { width: 1440, height: 1000 }],
-  ["post", "http://localhost:3000/post/the-fits-that-run-the-block", { width: 1440, height: 1000 }],
-  ["profile", "http://localhost:3000/profile/nova", { width: 1440, height: 1000 }],
-  ["login", "http://localhost:3000/login", { width: 1440, height: 900 }],
-  ["write-gate", "http://localhost:3000/write", { width: 1440, height: 1000 }],
-  ["home-mobile", "http://localhost:3000", { width: 390, height: 844 }],
-  ["explore-mobile", "http://localhost:3000/explore", { width: 390, height: 844 }],
-  ["post-mobile", "http://localhost:3000/post/3am-loops-peckham", { width: 390, height: 844 }],
+  ["home-full", base, { width: 1440, height: 1000 }],
+  ["explore", `${base}/explore`, { width: 1440, height: 1000 }],
+  ["login", `${base}/login`, { width: 1440, height: 900 }],
+  ["write-gate", `${base}/write`, { width: 1440, height: 1000 }],
+  ["home-mobile", base, { width: 390, height: 844 }],
+  ["explore-mobile", `${base}/explore`, { width: 390, height: 844 }],
 ];
 
 const browser = await chromium.launch({

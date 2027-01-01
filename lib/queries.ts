@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { db } from "./db";
-import type { Author, Category, Comment, Pin, Post, User } from "./types";
+import type { AdminUser, Author, Category, Comment, Pin, Post, User } from "./types";
 
 type Row = Record<string, any>;
 
@@ -165,6 +165,7 @@ export async function getAuthorByHandle(handle: string): Promise<(User & {
     email: row.email,
     bio: row.bio ?? "",
     avatar: row.avatar ?? null,
+    isAdmin: Boolean(row.is_admin),
     createdAt: row.created_at,
     postCount: Number(row.post_count ?? 0),
     totalLikes: Number(row.total_likes ?? 0),
@@ -272,4 +273,26 @@ export async function getCategoryCounts(): Promise<Record<string, number>> {
 
 export function getAuthor(r: Author): Author {
   return r;
+}
+
+export async function getAdminUsers(): Promise<AdminUser[]> {
+  const rows = await db.query<Row>(
+    `SELECT u.*,
+       (SELECT COUNT(*) FROM posts p WHERE p.author_id = u.id) AS post_count,
+       (SELECT COUNT(*) FROM comments c WHERE c.user_id = u.id) AS comment_count
+     FROM users u
+     ORDER BY u.is_admin DESC, u.created_at DESC`
+  );
+  return rows.map((row) => ({
+    id: row.id,
+    handle: row.handle,
+    name: row.name,
+    email: row.email,
+    bio: row.bio ?? "",
+    avatar: row.avatar ?? null,
+    isAdmin: Boolean(row.is_admin),
+    createdAt: row.created_at,
+    postCount: Number(row.post_count ?? 0),
+    commentCount: Number(row.comment_count ?? 0),
+  }));
 }

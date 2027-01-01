@@ -86,6 +86,12 @@ export async function getCurrentUser(): Promise<User | null> {
     email: row.email as string,
     bio: (row.bio as string) ?? "",
     avatar: (row.avatar as string) ?? null,
+    isAdmin: Boolean(row.is_admin),
     createdAt: row.created_at as string,
   };
+}
+
+export async function getAdminUser(): Promise<User | null> {
+  const user = await getCurrentUser();
+  return user?.isAdmin ? user : null;
 }

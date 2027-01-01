@@ -2,7 +2,7 @@ import { chromium } from "playwright-core";
 import fs from "node:fs";
 
 const executablePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const base = "http://localhost:3000";
+const base = process.env.BASE_URL || "http://localhost:3000";
 const outDir = "screenshots/editor";
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -27,15 +27,26 @@ function check(name, actual, expected) {
   if (!pass) console.log("FAIL", name, "\n  actual:", JSON.stringify(actual), "\n  expect:", JSON.stringify(expected));
 }
 
+async function ensureLoggedIn(p) {
+  const login = await p.request.post(`${base}/api/auth/login`, {
+    data: { identifier: "editortester", password: "password" },
+  });
+  if (!login.ok()) {
+    await p.goto(`${base}/signup`, { waitUntil: "networkidle" });
+    await p.fill("#auth-name", "Editor Tester");
+    await p.fill("#auth-handle", "editortester");
+    await p.fill("#auth-email", "editor@test.dev");
+    await p.fill("#auth-password", "password");
+    await Promise.all([
+      p.waitForURL(`${base}/write`),
+      p.locator('form button[type="submit"]').click(),
+    ]);
+  }
+  await p.goto(`${base}/write`, { waitUntil: "networkidle" });
+}
+
 async function login() {
-  await page.goto(`${base}/login`, { waitUntil: "networkidle" });
-  await page.fill("#auth-identifier", "nova@swagged.dev");
-  await page.fill("#auth-password", "password");
-  await Promise.all([
-    page.waitForURL(`${base}/`),
-    page.locator('form button[type="submit"]').click(),
-  ]);
-  await page.goto(`${base}/write`, { waitUntil: "networkidle" });
+  await ensureLoggedIn(page);
 }
 
 const body = () => page.inputValue("#post-body");
@@ -290,8 +301,27 @@ await page.getByRole("tab", { name: "Write" }).click();
 await page.locator("#post-body").focus();
 await page.screenshot({ path: `${outDir}/editor-write-desktop.png`, fullPage: true });
 
-// ---------- rendered seeded post ----------
-await page.goto(`${base}/post/the-fits-that-run-the-block`, { waitUntil: "networkidle" });
+// ---------- rendered published post (blocks + lede) ----------
+const published = await page.evaluate(async (payload) => {
+  const res = await fetch("/api/posts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return {
+    ok: res.ok,
+    status: res.status,
+    data: await res.json().catch(() => ({})),
+  };
+}, {
+  title: "Editor Render Test",
+  excerpt: "A test post for the renderer checks.",
+  body: fixture,
+  category: "ART",
+  tags: "test",
+});
+check("test post published via api", [published.ok, published.status], [true, 200]);
+await page.goto(`${base}/post/${published.data.slug}`, { waitUntil: "networkidle" });
 const article = await page.evaluate(() => {
   const q = (sel) => document.querySelectorAll(`.prose ${sel}`).length;
   return {
@@ -304,14 +334,14 @@ const article = await page.evaluate(() => {
     ledeWord: document.querySelector(".prose > p .prose-lede-word")?.textContent,
   };
 });
-check("seeded post renders blocks", article, {
-  h2: 4,
+check("published post renders blocks", article, {
+  h2: 1,
   quote: 1,
-  bullets: 6,
-  paragraphs: 6,
+  bullets: 3,
+  paragraphs: 1,
   firstParagraphBeforeHeading: true,
   ledes: 1,
-  ledeWord: "There",
+  ledeWord: "Intro",
 });
 await page.screenshot({ path: `${outDir}/post-desktop.png`, fullPage: true });
 
@@ -322,14 +352,7 @@ m.on("console", (msg) => {
   if (msg.type() === "error") errors.push(`[mobile] ${msg.text()}`);
 });
 m.on("pageerror", (err) => errors.push(`[mobile] ${err.message}`));
-await m.goto(`${base}/login`, { waitUntil: "networkidle" });
-await m.fill("#auth-identifier", "nova@swagged.dev");
-await m.fill("#auth-password", "password");
-await Promise.all([
-  m.waitForURL(`${base}/`),
-  m.locator('form button[type="submit"]').click(),
-]);
-await m.goto(`${base}/write`, { waitUntil: "networkidle" });
+await ensureLoggedIn(m);
 await m.fill("#post-body", fixture);
 const overflow = await m.evaluate(
   () => document.documentElement.scrollWidth - document.documentElement.clientWidth

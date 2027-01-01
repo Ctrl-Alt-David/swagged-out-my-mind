@@ -1,7 +1,8 @@
 import { chromium } from "playwright-core";
+import fs from "node:fs";
 
 const executablePath = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
-const base = "http://localhost:3000";
+const base = process.env.BASE_URL || "http://localhost:3000";
 const browser = await chromium.launch({
   executablePath,
   headless: true,
@@ -27,21 +28,41 @@ async function settle(p) {
   });
 }
 
-// 1. login as demo user
-await page.goto(`${base}/login`, { waitUntil: "networkidle" });
-await page.fill("#auth-identifier", "nova@swagged.dev");
+// 1. sign up a fresh test user (covers signup + empty profile)
+await page.goto(`${base}/signup`, { waitUntil: "networkidle" });
+await page.fill("#auth-name", "Smoke Tester");
+await page.fill("#auth-handle", "smoketester");
+await page.fill("#auth-email", "smoke@test.dev");
 await page.fill("#auth-password", "password");
 await Promise.all([
-  page.waitForURL(`${base}/`),
+  page.waitForURL(`${base}/write`, { timeout: 30000 }),
   page.locator('form button[type="submit"]').click(),
 ]);
 await settle(page);
-results.login = await page.locator(".nav-user-name").textContent();
+results.signup = {
+  handle: await page.locator(".nav-user-name").textContent(),
+  onWritePage: page.url().endsWith("/write"),
+  formVisible: (await page.locator("#post-title").count()) === 1,
+};
+await page.goto(`${base}/profile/smoketester`, { waitUntil: "networkidle" });
+results.signupProfile = {
+  name: await page.locator(".profile-name").textContent(),
+  empty: await page.locator(".empty-title").textContent(),
+};
 
-// 2. grab art screenshots to use as uploads
-await page.goto(`${base}/post/the-fits-that-run-the-block`, { waitUntil: "networkidle" });
-await page.locator(".post-cover img").screenshot({ path: "screenshots/test-cover.png" });
-await page.locator(".post-gallery-grid img").first().screenshot({ path: "screenshots/test-gallery.png" });
+// 2. generate test art images to use as uploads (no seeded content needed)
+fs.mkdirSync("screenshots", { recursive: true });
+const art = await context.newPage();
+await art.setViewportSize({ width: 480, height: 480 });
+await art.setContent(
+  `<body style="margin:0;background:#d9ff2f;display:grid;place-items:center;height:100vh;font-family:Impact,sans-serif;font-size:90px;line-height:0.9;text-align:center;color:#0b0b0b">TEST<br>COVER</body>`
+);
+await art.screenshot({ path: "screenshots/test-cover.png" });
+await art.setContent(
+  `<body style="margin:0;background:#ff4d17;display:grid;place-items:center;height:100vh;font-family:Impact,sans-serif;font-size:90px;line-height:0.9;text-align:center;color:#fffdf6">TEST<br>GALLERY</body>`
+);
+await art.screenshot({ path: "screenshots/test-gallery.png" });
+await art.close();
 
 // 3. publish a test post
 await page.goto(`${base}/write`, { waitUntil: "networkidle" });
@@ -108,46 +129,29 @@ results.boardSearch = {
   pins: await page.locator(".pin").count(),
   titles: await page.locator(".pin-title").allTextContents(),
 };
-await page.goto(`${base}/profile/nova`, { waitUntil: "networkidle" });
+await page.goto(`${base}/profile/smoketester`, { waitUntil: "networkidle" });
 results.profilePosts = await page.locator(".post-grid .post-card").count();
 results.profileHasTest = await page
   .locator(".post-grid .post-title", { hasText: "Paste Up Study" })
   .count();
 
-// 6. signup a fresh user in a clean context
-const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
-const page2 = await ctx2.newPage();
-page2.on("console", (msg) => {
-  if (msg.type() === "error") errors.push(`[signup] ${msg.text()}`);
-});
-await page2.goto(`${base}/signup`, { waitUntil: "networkidle" });
-await page2.fill("#auth-name", "Smoke Tester");
-await page2.fill("#auth-handle", "smoketester");
-await page2.fill("#auth-email", "smoke@test.dev");
-await page2.fill("#auth-password", "password");
+// 6. logout, then log back in with email
 await Promise.all([
-  page2.waitForURL(`${base}/write`, { timeout: 30000 }),
-  page2.locator('form button[type="submit"]').click(),
-]);
-await settle(page2);
-results.signup = {
-  handle: await page2.locator(".nav-user-name").textContent(),
-  onWritePage: page2.url().endsWith("/write"),
-  formVisible: (await page2.locator("#post-title").count()) === 1,
-};
-await page2.goto(`${base}/profile/smoketester`, { waitUntil: "networkidle" });
-results.signupProfile = {
-  name: await page2.locator(".profile-name").textContent(),
-  empty: await page2.locator(".empty-title").textContent(),
-};
-await Promise.all([
-  page2.waitForURL(`${base}/`),
-  page2.locator(".nav-logout").click(),
+  page.waitForURL(`${base}/`),
+  page.locator(".nav-logout").click(),
 ]);
 results.logout = {
-  loggedOut: (await page2.locator('a[href="/login"]').count()) > 0,
+  loggedOut: (await page.locator('a[href="/login"]').count()) > 0,
 };
-await ctx2.close();
+await page.goto(`${base}/login`, { waitUntil: "networkidle" });
+await page.fill("#auth-identifier", "smoke@test.dev");
+await page.fill("#auth-password", "password");
+await Promise.all([
+  page.waitForURL(`${base}/`),
+  page.locator('form button[type="submit"]').click(),
+]);
+await settle(page);
+results.login = await page.locator(".nav-user-name").textContent();
 
 // 7. mobile nav check
 const ctx3 = await browser.newContext({ viewport: { width: 390, height: 844 } });

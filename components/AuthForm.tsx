@@ -40,11 +40,6 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
     }
   }
 
-  function fillDemo() {
-    setIdentifier("nova@swagged.dev");
-    setPassword("password");
-  }
-
   return (
     <form onSubmit={submit}>
       {error ? <div className="error-box">{error}</div> : null}
@@ -60,7 +55,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
               className="input"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Nova Ellis"
+              placeholder="Your name"
               autoComplete="name"
               required
             />
@@ -74,7 +69,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
               className="input"
               value={handle}
               onChange={(e) => setHandle(e.target.value.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase())}
-              placeholder="nova"
+              placeholder="handle"
               autoComplete="username"
               required
             />
@@ -106,7 +101,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
             className="input"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="nova@swagged.dev"
+            placeholder="you@somewhere.com or handle"
             autoComplete="username"
             required
           />
@@ -123,7 +118,7 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder={isLogin ? "password" : "At least 6 characters"}
+          placeholder={isLogin ? "Your password" : "At least 6 characters"}
           autoComplete={isLogin ? "current-password" : "new-password"}
           minLength={6}
           required
@@ -133,18 +128,6 @@ export function AuthForm({ mode, next }: { mode: "login" | "signup"; next?: stri
       <button type="submit" className="btn btn-acid btn-wide" disabled={pending}>
         {pending ? "Working…" : isLogin ? "Log in ↗" : "Join the zine ↗"}
       </button>
-
-      {isLogin ? (
-        <div className="demo-box">
-          <span className="mono">Demo account</span>
-          <code>nova@swagged.dev</code> / <code>password</code>
-          <div>
-            <button type="button" className="demo-fill" onClick={fillDemo}>
-              Fill demo details ↑
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       <p className="auth-alt">
         {isLogin ? (

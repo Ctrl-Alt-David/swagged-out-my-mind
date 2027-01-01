@@ -6,7 +6,9 @@ import { useState } from "react";
 import { Avatar } from "./Avatar";
 import { Logo } from "./Logo";
 
-type NavUser = { name: string; handle: string; avatar: string | null } | null;
+type NavUser =
+  | { name: string; handle: string; avatar: string | null; isAdmin?: boolean }
+  | null;
 
 const LINKS = [
   { href: "/", label: "Read" },
@@ -18,6 +20,10 @@ export function Nav({ user }: { user: NavUser }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
+  const links = user?.isAdmin
+    ? [...LINKS, { href: "/admin", label: "Admin" }]
+    : LINKS;
+
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
@@ -27,7 +33,7 @@ export function Nav({ user }: { user: NavUser }) {
         <Logo />
 
         <nav className="nav-links" aria-label="Main">
-          {LINKS.map((link) => (
+          {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -75,7 +81,7 @@ export function Nav({ user }: { user: NavUser }) {
       </div>
 
       <div className={`mobile-menu ${open ? "open" : ""}`}>
-        {LINKS.map((link) => (
+        {links.map((link) => (
           <Link key={link.href} href={link.href} onClick={() => setOpen(false)}>
             {link.label}
           </Link>

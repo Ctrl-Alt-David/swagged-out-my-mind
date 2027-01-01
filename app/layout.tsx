@@ -74,7 +74,12 @@ export default async function RootLayout({
         <Nav
           user={
             user
-              ? { name: user.name, handle: user.handle, avatar: user.avatar }
+              ? {
+                  name: user.name,
+                  handle: user.handle,
+                  avatar: user.avatar,
+                  isAdmin: user.isAdmin,
+                }
               : null
           }
         />

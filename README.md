@@ -7,7 +7,7 @@ deliberately loud zine/poster aesthetic. Wear it. Make it. Post it.
 Built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**,
 **Postgres** (`pg`, with embedded PGlite for local dev) and **Vercel Blob** for
 uploads. No UI framework, no stock photography — the design system and all
-seeded poster art are hand-built.
+poster art are hand-built.
 
 ![Home page](screenshots/home-full.png)
 
@@ -29,8 +29,9 @@ seeded poster art are hand-built.
 - **Profiles** — author bios, post counts, likes received and their published work.
 - **Responsive zine UI** — acid-lime/black/orange palette, oversized display
   type, marquee ticker, sticker labels and a two-column mobile pinboard.
-- **Demo content** — 9 posts, 3 authors and original SVG poster artwork seed
-  themselves on first run.
+- **Admin desk** — a simple back office at `/admin` for admins to create
+  accounts, edit profiles, reset passwords, promote/demote admins and delete
+  accounts. The first admin is bootstrapped from environment variables.
 
 ## Writing & formatting
 
@@ -82,7 +83,9 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>.
+Open <http://localhost:3000>. The database starts empty — sign up for an
+account, or set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (see below) to bootstrap an
+admin and manage accounts from `/admin`.
 
 Production build:
 
@@ -91,30 +94,44 @@ npm run build
 npm start
 ```
 
-## Demo accounts
+## Admin & accounts
 
-Log in with any of these (email **or** handle works):
+Set these environment variables to create the first admin automatically on
+startup:
 
-| Email | Handle | Password |
-| --- | --- | --- |
-| `nova@swagged.dev` | `@nova` | `password` |
-| `dex@swagged.dev` | `@dex` | `password` |
-| `silk@swagged.dev` | `@silk` | `password` |
+```bash
+ADMIN_EMAIL=you@example.com       # creates the admin, or promotes this existing account
+ADMIN_PASSWORD=a-long-password    # only used when the account is first created
+ADMIN_HANDLE=admin                # optional, default derived from the email
+ADMIN_NAME=Admin                  # optional
+```
 
-The login screen also has a **Fill demo details** shortcut.
+Once logged in, admins see an **Admin** link in the navigation and can open
+`/admin` to:
+
+- create new accounts (including other admins)
+- edit names, handles, emails and bios
+- reset passwords
+- promote or demote admins
+- delete accounts (all of their posts, comments, likes and saves are removed too)
+
+Safety rules: you can't delete or demote your own admin account, and the last
+remaining admin can't be removed.
 
 ## Data & uploads
 
 - **Database:** in production (or whenever `DATABASE_URL` is set) the app talks
   to Postgres over `pg`. Locally with no `DATABASE_URL` it runs an embedded
   Postgres (**PGlite**) stored in `data/pgdata` (gitignored) — same SQL dialect.
-  The schema and demo content seed themselves on first request.
+  The schema is created automatically on first request; a fresh database starts
+  empty. Demo content from earlier versions is removed on startup.
 - **Uploads:** local dev writes to `data/uploads/` (gitignored), served at
   `/api/media/...`. When `BLOB_READ_WRITE_TOKEN` is set (on Vercel), files are
   uploaded from the browser directly to Vercel Blob via `/api/upload`.
 - **Session secret:** `data/.secret` locally (generated once), or `AUTH_SECRET`.
   On Vercel `AUTH_SECRET` is required.
-- **Reset the local demo:** stop the server, delete `data/pgdata`, start again.
+- **Reset the local database:** stop the server, delete `data/pgdata`, start
+  again.
 - **Limits:** images up to 10 MB (JPG, PNG, WEBP, GIF, AVIF); audio up to 20 MB
   (MP3, WAV, OGG, M4A, WEBM).
 
@@ -124,6 +141,10 @@ Environment variables (see `.env.example`):
 DATABASE_URL=postgres://...      # Postgres connection string; omit locally for PGlite
 AUTH_SECRET=change-me            # required on Vercel
 BLOB_READ_WRITE_TOKEN=...        # enables Vercel Blob uploads (auto on Vercel)
+ADMIN_EMAIL=you@example.com      # bootstraps the first admin account
+ADMIN_PASSWORD=change-me         # used only when creating that admin
+ADMIN_HANDLE=admin               # optional
+ADMIN_NAME=Admin                 # optional
 NEXT_PUBLIC_SITE_URL=https://example.com   # metadata base URL
 DATA_DIR=./data                  # local only: where PGlite + uploads live
 ```
@@ -146,7 +167,9 @@ outside the function filesystem.
      `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
    - `NEXT_PUBLIC_SITE_URL` — `https://<your-project>.vercel.app` (or your
      domain).
-5. Deploy. The schema and demo content seed themselves on the first request.
+   - `ADMIN_EMAIL` and `ADMIN_PASSWORD` — creates your admin account (or
+     promotes the existing account with that email) when the app starts.
+5. Deploy. The schema and admin account are set up on the first request.
 
 Notes:
 
@@ -154,9 +177,12 @@ Notes:
   database env vars are present (never their values), whether the database
   connection works, and what is missing. Environment variable changes only take
   effect after a redeploy.
-- A fresh database starts with only the 9 seeded posts and 3 demo accounts — the
-  local `data/pgdata` database (including any local posts such as "Ego") is not
-  part of the repo.
+- A fresh database starts empty. The old demo posts and accounts from earlier
+  versions are deleted automatically on startup (demo authors who own real
+  posts are kept). The local `data/pgdata` database is not part of the repo.
+- `ADMIN_PASSWORD` is only used when the admin account is first created; reset
+  it later from `/admin`. An existing account with `ADMIN_EMAIL` is simply
+  promoted to admin without its password being changed.
 - Both the Postgres and Blob free tiers are enough to run this project; no paid
   plan is required.
 
@@ -170,10 +196,12 @@ app/
   profile/[handle]/     author profile and their work
   write/                publish form (auth required)
   login/ signup/        auth pages
-  api/                  posts, media, upload (Blob), auth, likes, saves, comments
-components/             nav, footer, cards, forms, poster UI pieces
+  admin/                account management back office (admins only)
+  api/                  posts, media, upload (Blob), auth, admin/users, likes, saves, comments
+components/             nav, footer, cards, forms, AdminPanel, poster UI pieces
 lib/
-  db.ts                 schema, seed data, Postgres/PGlite driver
+  db.ts                 schema, migrations, admin bootstrap, Postgres/PGlite driver
+  admin.ts              admin auth + account validation helpers
   queries.ts            post/pin/comment/auth queries (async)
   session.ts            signed cookie sessions
   uploads.ts            validation + local file storage
@@ -199,7 +227,8 @@ dev server running on port 3000.
 ## Notes
 
 - `npm audit` is clean; `overrides` pins a patched PostCSS 8.x inside Next.
-- Seeding is idempotent (`ON CONFLICT DO NOTHING`) and guarded by a Postgres
-  advisory lock, so concurrent cold starts never duplicate content.
+- Startup housekeeping (demo cleanup + admin bootstrap) is idempotent and
+  guarded by a Postgres advisory lock, so concurrent cold starts never
+  duplicate or race.
 - Code is TypeScript throughout; routes and pages that touch the database use
   the Node.js runtime.

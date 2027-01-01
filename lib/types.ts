@@ -9,7 +9,13 @@ export type User = {
   email: string;
   bio: string;
   avatar: string | null;
+  isAdmin: boolean;
   createdAt: string;
+};
+
+export type AdminUser = User & {
+  postCount: number;
+  commentCount: number;
 };
 
 export type Author = {

@@ -20,7 +20,7 @@ export async function POST() {
     audio_url: string | null;
     gallery: string;
   }>(
-    "SELECT id, slug, cover_url, audio_url, gallery FROM posts WHERE slug LIKE 'paste-up-study-test%'"
+    "SELECT id, slug, cover_url, audio_url, gallery FROM posts WHERE slug LIKE 'paste-up-study-test%' OR slug LIKE 'editor-render-test%'"
   );
 
   const removedUploads: string[] = [];
@@ -43,7 +43,9 @@ export async function POST() {
   }
 
   const users = await db.query<{ id: string }>(
-    "SELECT id FROM users WHERE handle = 'smoketester' OR email = 'smoke@test.dev'"
+    `SELECT id FROM users
+     WHERE handle IN ('smoketester', 'editortester')
+        OR email IN ('smoke@test.dev', 'editor@test.dev')`
   );
   for (const user of users) {
     await db.query("DELETE FROM users WHERE id = $1", [user.id]);
