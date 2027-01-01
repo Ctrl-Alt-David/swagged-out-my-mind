@@ -150,6 +150,10 @@ outside the function filesystem.
 
 Notes:
 
+- **Troubleshooting:** open `/api/health` on the deployed site. It reports which
+  database env vars are present (never their values), whether the database
+  connection works, and what is missing. Environment variable changes only take
+  effect after a redeploy.
 - A fresh database starts with only the 9 seeded posts and 3 demo accounts — the
   local `data/pgdata` database (including any local posts such as "Ego") is not
   part of the repo.

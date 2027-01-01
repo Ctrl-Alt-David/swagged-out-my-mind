@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import type { PoolConfig } from "pg";
 import { hashPassword } from "./password";
 
 // Where local data lives (PGlite database for dev + uploaded media).
@@ -602,17 +603,62 @@ Then go break it.`,
   }
 }
 
+export class DatabaseConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "DatabaseConfigError";
+  }
+}
+
+// Connection strings injected by the common Vercel Postgres integrations
+// (Neon, Supabase, Prisma Postgres, Vercel Postgres), in priority order.
+const DATABASE_URL_ENV_KEYS = [
+  "DATABASE_URL",
+  "POSTGRES_URL",
+  "DATABASE_POSTGRES_URL",
+  "POSTGRES_PRISMA_URL",
+  "POSTGRES_URL_NON_POOLING",
+  "PRISMA_DATABASE_URL",
+  "NEON_DATABASE_URL",
+] as const;
+
+const PG_ENV_KEYS = ["PGHOST", "PGUSER", "PGPASSWORD", "PGDATABASE", "PGPORT"] as const;
+
+/** Presence (never values) of the database env vars, for /api/health. */
+export function databaseEnvInfo() {
+  return {
+    urls: Object.fromEntries(
+      DATABASE_URL_ENV_KEYS.map((key) => [key, Boolean(process.env[key]?.trim())])
+    ) as Record<(typeof DATABASE_URL_ENV_KEYS)[number], boolean>,
+    pg: Object.fromEntries(
+      PG_ENV_KEYS.map((key) => [key, Boolean(process.env[key]?.trim())])
+    ) as Record<(typeof PG_ENV_KEYS)[number], boolean>,
+  };
+}
+
 /**
- * In production (and whenever DATABASE_URL is set) this talks to Postgres.
- * Locally without DATABASE_URL it runs an embedded Postgres (PGlite) stored
- * in DATA_DIR/pgdata, so the SQL is identical in both environments.
+ * In production (and whenever a Postgres env var is set) this talks to
+ * Postgres. Locally without any Postgres config it runs an embedded Postgres
+ * (PGlite) stored in DATA_DIR/pgdata, so the SQL is identical everywhere.
  */
 function databaseUrl(): string | null {
+  for (const key of DATABASE_URL_ENV_KEYS) {
+    const value = process.env[key]?.trim();
+    if (value) return value;
+  }
+  return null;
+}
+
+function hasPgHost(): boolean {
+  return Boolean(process.env.PGHOST?.trim());
+}
+
+function isLocalHost(host: string): boolean {
   return (
-    process.env.DATABASE_URL ||
-    process.env.POSTGRES_URL ||
-    process.env.DATABASE_POSTGRES_URL ||
-    null
+    host === "localhost" ||
+    host === "127.0.0.1" ||
+    host === "::1" ||
+    host === "[::1]"
   );
 }
 
@@ -620,7 +666,7 @@ function needsSsl(url: string): boolean {
   if (/sslmode=disable/i.test(url)) return false;
   try {
     const host = new URL(url).hostname;
-    return !(host === "localhost" || host === "127.0.0.1" || host === "::1");
+    return !isLocalHost(host);
   } catch {
     return true;
   }
@@ -628,20 +674,34 @@ function needsSsl(url: string): boolean {
 
 async function connect(): Promise<Driver> {
   const url = databaseUrl();
+  const pgHost = process.env.PGHOST?.trim();
 
-  if (!url && process.env.VERCEL) {
-    throw new Error(
-      "No database configured. Connect a Postgres database to this Vercel project and set DATABASE_URL."
+  if (!url && !pgHost && process.env.VERCEL) {
+    throw new DatabaseConfigError(
+      "No Postgres database is configured. Connect a Postgres store to this Vercel project (or set DATABASE_URL in its Environment Variables for Production) and redeploy."
     );
   }
 
-  if (url) {
+  if (url || pgHost) {
     const { Pool } = await import("pg");
+    const poolConfig: PoolConfig = url
+      ? {
+          connectionString: url,
+          ssl: needsSsl(url) ? { rejectUnauthorized: false } : undefined,
+        }
+      : {
+          host: pgHost,
+          port: process.env.PGPORT ? Number(process.env.PGPORT) : 5432,
+          user: process.env.PGUSER,
+          password: process.env.PGPASSWORD,
+          database: process.env.PGDATABASE,
+          ssl: pgHost && !isLocalHost(pgHost) ? { rejectUnauthorized: false } : undefined,
+        };
     const pool = new Pool({
-      connectionString: url,
-      ssl: needsSsl(url) ? { rejectUnauthorized: false } : undefined,
+      ...poolConfig,
       max: 5,
       idleTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 10_000,
     });
 
     return {
