@@ -21,7 +21,7 @@ export default async function LoginPage({ searchParams }: Props) {
       <div className="auth-art">
         <img src="/seed/loops.svg" alt="" aria-hidden="true" />
         <span className="kicker" style={{ color: "var(--acid)", position: "relative", zIndex: 1 }}>
-          Members only-ish
+          For Members only
         </span>
         <div className="auth-art-content">
           <h2 className="auth-art-title">
@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: Props) {
             Back on the <em>wall</em>
           </h1>
           <p className="auth-sub">
-            Your saved pins and drafts are waiting. No password hints, no nonsense.
+            Your saved pins and drafts are waiting.
           </p>
           <AuthForm mode="login" next={next} />
         </div>
