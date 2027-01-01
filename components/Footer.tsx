@@ -9,8 +9,8 @@ export function Footer() {
           <div className="footer-brand">
             <Logo footer />
             <p className="footer-blurb">
-              A street-level zine for fits, art, sound and the people making it. Write it,
-              shoot it, upload it. No gatekeepers.
+              A digital zine for fits, art, sound and the people creating. Write it,
+              shoot it, upload it.
             </p>
           </div>
 
@@ -27,8 +27,7 @@ export function Footer() {
               <h3>The zine</h3>
               <Link href="/write">Start writing</Link>
               <Link href="/signup">Become a contributor</Link>
-              <Link href="/profile/nova">Nova Ellis</Link>
-              <Link href="/profile/dex">Dex Mercer</Link>
+              <Link href="/profile/G0DH4ND">Saint Awatt</Link>
             </div>
             <div className="footer-col">
               <h3>Account</h3>
@@ -44,7 +43,7 @@ export function Footer() {
         </div>
 
         <div className="footer-bottom">
-          <span>© 2026 Swagged Out My Mind — built on the pavement</span>
+          <span>© 2027 Swagged Out My Mind  </span>
           <span>
             <a href="#top">Back to top ↑</a>
           </span>
