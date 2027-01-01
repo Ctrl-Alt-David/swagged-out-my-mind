@@ -662,13 +662,57 @@ function isLocalHost(host: string): boolean {
   );
 }
 
-function needsSsl(url: string): boolean {
-  if (/sslmode=disable/i.test(url)) return false;
+// Query-string keys that make pg / pg-connection-string override the `ssl`
+// option we pass to the pool. Managed providers (Supabase, etc.) commonly
+// append `?sslmode=require`; since pg 8.13 that turns on strict certificate
+// verification, which rejects their own CA-signed pooler certificates. We
+// remove those keys and apply our own TLS settings (encrypted, not verified).
+const SSL_URL_PARAMS = [
+  "sslmode",
+  "ssl",
+  "sslrootcert",
+  "sslcert",
+  "sslkey",
+  "sslpassword",
+  "uselibpqcompat",
+];
+
+function poolConfigForUrl(url: string): PoolConfig {
   try {
-    const host = new URL(url).hostname;
-    return !isLocalHost(host);
+    const parsed = new URL(url);
+    const mode = (parsed.searchParams.get("sslmode") ?? "").toLowerCase();
+    const sslParam = (parsed.searchParams.get("ssl") ?? "").toLowerCase();
+
+    let useSsl: boolean;
+    if (
+      mode === "disable" ||
+      sslParam === "0" ||
+      sslParam === "false"
+    ) {
+      useSsl = false;
+    } else if (
+      mode === "require" ||
+      mode === "verify-ca" ||
+      mode === "verify-full" ||
+      mode === "prefer" ||
+      mode === "no-verify" ||
+      sslParam === "1" ||
+      sslParam === "true"
+    ) {
+      useSsl = true;
+    } else {
+      useSsl = !isLocalHost(parsed.hostname);
+    }
+
+    for (const key of SSL_URL_PARAMS) parsed.searchParams.delete(key);
+
+    return {
+      connectionString: parsed.toString(),
+      ssl: useSsl ? { rejectUnauthorized: false } : false,
+    };
   } catch {
-    return true;
+    // Not a standard URL (e.g. unix socket path); keep it as-is.
+    return { connectionString: url, ssl: { rejectUnauthorized: false } };
   }
 }
 
@@ -685,17 +729,14 @@ async function connect(): Promise<Driver> {
   if (url || pgHost) {
     const { Pool } = await import("pg");
     const poolConfig: PoolConfig = url
-      ? {
-          connectionString: url,
-          ssl: needsSsl(url) ? { rejectUnauthorized: false } : undefined,
-        }
+      ? poolConfigForUrl(url)
       : {
           host: pgHost,
           port: process.env.PGPORT ? Number(process.env.PGPORT) : 5432,
           user: process.env.PGUSER,
           password: process.env.PGPASSWORD,
           database: process.env.PGDATABASE,
-          ssl: pgHost && !isLocalHost(pgHost) ? { rejectUnauthorized: false } : undefined,
+          ssl: pgHost && !isLocalHost(pgHost) ? { rejectUnauthorized: false } : false,
         };
     const pool = new Pool({
       ...poolConfig,
