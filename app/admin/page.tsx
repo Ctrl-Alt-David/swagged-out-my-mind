@@ -50,10 +50,6 @@ export default async function AdminPage() {
           <h1 className="page-title">
             Account <em>desk</em>
           </h1>
-          <p className="page-sub">
-            Create accounts, reset passwords, promote admins and clear out the dead
-            weight.
-          </p>
         </div>
       </section>
 
