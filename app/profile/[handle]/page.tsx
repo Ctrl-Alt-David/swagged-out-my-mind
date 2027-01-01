@@ -100,7 +100,7 @@ export default async function ProfilePage({ params }: Props) {
         <div className="container">
           <div className="section-head">
             <div>
-              <span className="kicker">The work</span>
+              <span className="kicker">Work</span>
               <h2 className="section-title">
                 Posts by <em>{author.name.split(" ")[0]}</em>
               </h2>
