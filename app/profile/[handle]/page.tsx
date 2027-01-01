@@ -12,7 +12,7 @@ type Props = { params: Promise<{ handle: string }> };
 
 export async function generateMetadata({ params }: Props) {
   const { handle } = await params;
-  const author = getAuthorByHandle(handle);
+  const author = await getAuthorByHandle(handle);
   if (!author) return { title: "Contributor not found" };
   return {
     title: `${author.name} (@${author.handle})`,
@@ -22,11 +22,11 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function ProfilePage({ params }: Props) {
   const { handle } = await params;
-  const author = getAuthorByHandle(handle);
+  const author = await getAuthorByHandle(handle);
   if (!author) notFound();
 
   const viewer = await getCurrentUser();
-  const posts = getPosts({ authorId: author.id, limit: 40 });
+  const posts = await getPosts({ authorId: author.id, limit: 40 });
   const isOwner = viewer?.id === author.id;
 
   return (

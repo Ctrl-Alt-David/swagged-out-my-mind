@@ -36,10 +36,11 @@ export async function POST(req: Request) {
     );
   }
 
-  const existing = db
-    .prepare("SELECT id FROM users WHERE lower(email) = ? OR lower(handle) = ?")
-    .get(email, handle);
-  if (existing) {
+  const existing = await db.query(
+    "SELECT id FROM users WHERE lower(email) = $1 OR lower(handle) = $2",
+    [email, handle]
+  );
+  if (existing.length > 0) {
     return NextResponse.json(
       { error: "That email or handle is already taken." },
       { status: 409 }
@@ -47,10 +48,21 @@ export async function POST(req: Request) {
   }
 
   const id = crypto.randomUUID();
-  db.prepare(
-    `INSERT INTO users (id, handle, name, email, password_hash, bio, avatar, created_at)
-     VALUES (?, ?, ?, ?, ?, '', NULL, ?)`
-  ).run(id, handle, name, email, hashPassword(password), new Date().toISOString());
+  try {
+    await db.query(
+      `INSERT INTO users (id, handle, name, email, password_hash, bio, avatar, created_at)
+       VALUES ($1, $2, $3, $4, $5, '', NULL, $6)`,
+      [id, handle, name, email, hashPassword(password), new Date().toISOString()]
+    );
+  } catch (err) {
+    if ((err as { code?: string }).code === "23505") {
+      return NextResponse.json(
+        { error: "That email or handle is already taken." },
+        { status: 409 }
+      );
+    }
+    throw err;
+  }
 
   const res = NextResponse.json({ ok: true, handle });
   res.cookies.set(SESSION_COOKIE, createSessionToken(id), sessionCookieOptions());

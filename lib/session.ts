@@ -12,6 +12,11 @@ let cachedSecret: string | null = null;
 
 function getSecret(): string {
   if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
+  if (process.env.VERCEL) {
+    throw new Error(
+      "AUTH_SECRET is not set. Add it to your Vercel project's environment variables."
+    );
+  }
   if (cachedSecret) return cachedSecret;
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const file = path.join(DATA_DIR, ".secret");
@@ -68,9 +73,11 @@ export async function getCurrentUser(): Promise<User | null> {
   if (!token) return null;
   const userId = verifySessionToken(token);
   if (!userId) return null;
-  const row = db.prepare("SELECT * FROM users WHERE id = ?").get(userId) as
-    | Record<string, unknown>
-    | undefined;
+  const rows = await db.query<Record<string, unknown>>(
+    "SELECT * FROM users WHERE id = $1",
+    [userId]
+  );
+  const row = rows[0];
   if (!row) return null;
   return {
     id: row.id as string,

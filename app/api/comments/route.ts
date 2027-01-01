@@ -19,9 +19,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Comment must be 1–800 characters." }, { status: 400 });
   }
 
-  const post = db.prepare("SELECT 1 FROM posts WHERE id = ?").get(postId);
-  if (!post) return NextResponse.json({ error: "Post not found." }, { status: 404 });
+  const post = await db.query("SELECT 1 FROM posts WHERE id = $1", [postId]);
+  if (post.length === 0) {
+    return NextResponse.json({ error: "Post not found." }, { status: 404 });
+  }
 
-  const comment = addComment(postId, user.id, text);
+  const comment = await addComment(postId, user.id, text);
   return NextResponse.json({ ok: true, comment });
 }

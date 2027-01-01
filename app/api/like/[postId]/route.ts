@@ -14,8 +14,10 @@ export async function POST(
     return NextResponse.json({ error: "Log in to like posts." }, { status: 401 });
   }
   const { postId } = await params;
-  const post = db.prepare("SELECT 1 FROM posts WHERE id = ?").get(postId);
-  if (!post) return NextResponse.json({ error: "Post not found." }, { status: 404 });
+  const post = await db.query("SELECT 1 FROM posts WHERE id = $1", [postId]);
+  if (post.length === 0) {
+    return NextResponse.json({ error: "Post not found." }, { status: 404 });
+  }
 
-  return NextResponse.json(toggleLike(user.id, postId));
+  return NextResponse.json(await toggleLike(user.id, postId));
 }

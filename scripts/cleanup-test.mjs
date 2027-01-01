@@ -1,48 +1,11 @@
-import Database from "better-sqlite3";
-import fs from "node:fs";
-import path from "node:path";
+// Removes artifacts created by scripts/test-flow.mjs through the dev server,
+// so the embedded dev database and local uploads are the single source of truth.
+const base = process.env.BASE_URL || "http://localhost:3000";
 
-const db = new Database(path.join(process.cwd(), "data", "zine.db"));
-db.pragma("foreign_keys = ON");
-
-const uploadsDir = path.join(process.cwd(), "data", "uploads");
-const removedUploads = [];
-
-function removeMedia(url) {
-  if (!url || !url.startsWith("/api/media/")) return;
-  const name = url.split("/").pop();
-  const file = path.join(uploadsDir, name);
-  if (fs.existsSync(file)) {
-    fs.unlinkSync(file);
-    removedUploads.push(name);
-  }
+const res = await fetch(`${base}/api/dev/cleanup`, { method: "POST" });
+const data = await res.json().catch(() => ({}));
+if (!res.ok) {
+  console.error("Cleanup failed:", res.status, data);
+  process.exit(1);
 }
-
-const posts = db
-  .prepare("SELECT * FROM posts WHERE slug LIKE 'paste-up-study-test%'")
-  .all();
-
-for (const post of posts) {
-  removeMedia(post.cover_url);
-  removeMedia(post.audio_url);
-  for (const url of JSON.parse(post.gallery || "[]")) removeMedia(url);
-  db.prepare("DELETE FROM posts WHERE id = ?").run(post.id);
-}
-
-const users = db
-  .prepare("SELECT id FROM users WHERE handle = 'smoketester' OR email = 'smoke@test.dev'")
-  .all();
-for (const user of users) {
-  db.prepare("DELETE FROM users WHERE id = ?").run(user.id);
-}
-
-console.log(
-  JSON.stringify({
-    removedPosts: posts.map((p) => p.slug),
-    removedUsers: users.length,
-    removedUploads,
-    postsLeft: db.prepare("SELECT COUNT(*) AS n FROM posts").get().n,
-    usersLeft: db.prepare("SELECT COUNT(*) AS n FROM users").get().n,
-  })
-);
-db.close();
+console.log(JSON.stringify(data));

@@ -2,7 +2,12 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import { saveUpload, UploadError } from "@/lib/uploads";
+import {
+  AUDIO_EXTENSIONS,
+  IMAGE_EXTENSIONS,
+  saveUpload,
+  UploadError,
+} from "@/lib/uploads";
 import { CATEGORIES } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -18,11 +23,11 @@ function slugify(input: string): string {
   return base || "post";
 }
 
-function uniqueSlug(title: string): string {
+async function uniqueSlug(title: string): Promise<string> {
   const base = slugify(title);
   let candidate = base;
   let n = 2;
-  while (db.prepare("SELECT 1 FROM posts WHERE slug = ?").get(candidate)) {
+  while ((await db.query("SELECT 1 FROM posts WHERE slug = $1", [candidate])).length > 0) {
     candidate = `${base}-${n}`;
     n += 1;
   }
@@ -50,6 +55,118 @@ function plainText(markdown: string): string {
     .trim();
 }
 
+/**
+ * Media links sent from the browser must point at files we actually accept:
+ * either a local upload served by /api/media, or a public Vercel Blob URL
+ * with an extension matching the media kind.
+ */
+function validateMediaUrl(
+  value: unknown,
+  kind: "image" | "audio",
+  label: string
+): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") throw new UploadError(`${label} is invalid.`);
+  const url = value.trim();
+  if (!url) return null;
+
+  const allowed = kind === "image" ? IMAGE_EXTENSIONS : AUDIO_EXTENSIONS;
+  const extOf = (p: string) => {
+    const last = p.split("/").pop() ?? "";
+    const dot = last.lastIndexOf(".");
+    return dot === -1 ? "" : last.slice(dot + 1).toLowerCase();
+  };
+
+  let pathname: string;
+  if (url.startsWith("/api/media/")) {
+    pathname = url;
+  } else {
+    try {
+      const parsed = new URL(url);
+      if (
+        parsed.protocol !== "https:" ||
+        !/^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/i.test(parsed.hostname)
+      ) {
+        throw new Error("bad host");
+      }
+      pathname = parsed.pathname;
+    } catch {
+      throw new UploadError(`${label} must be an uploaded file.`);
+    }
+  }
+
+  if (!allowed.has(extOf(pathname))) {
+    throw new UploadError(
+      kind === "image"
+        ? `${label} must be a JPG, PNG, WEBP, GIF or AVIF file.`
+        : `${label} must be an MP3, WAV, OGG or M4A file.`
+    );
+  }
+  return url;
+}
+
+type PostInput = {
+  title: string;
+  excerptInput: string;
+  body: string;
+  category: string;
+  tagsInput: string;
+  coverUrl: string | null;
+  gallery: string[];
+  audioUrl: string | null;
+};
+
+async function readFormInput(form: FormData): Promise<PostInput> {
+  const coverEntry = form.get("cover");
+  let coverUrl: string | null = null;
+  if (coverEntry instanceof File && coverEntry.size > 0) {
+    coverUrl = await saveUpload(coverEntry, "image");
+  }
+
+  const galleryEntries = form
+    .getAll("gallery")
+    .filter((f): f is File => f instanceof File && f.size > 0)
+    .slice(0, 6);
+  const gallery: string[] = [];
+  for (const file of galleryEntries) {
+    gallery.push(await saveUpload(file, "image"));
+  }
+
+  const audioEntry = form.get("audio");
+  let audioUrl: string | null = null;
+  if (audioEntry instanceof File && audioEntry.size > 0) {
+    audioUrl = await saveUpload(audioEntry, "audio");
+  }
+
+  return {
+    title: String(form.get("title") ?? "").trim(),
+    excerptInput: String(form.get("excerpt") ?? "").trim(),
+    body: String(form.get("body") ?? "").trim(),
+    category: String(form.get("category") ?? "").trim(),
+    tagsInput: String(form.get("tags") ?? ""),
+    coverUrl,
+    gallery,
+    audioUrl,
+  };
+}
+
+function readJsonInput(payload: Record<string, unknown>): PostInput {
+  const tagsInput = Array.isArray(payload.tags)
+    ? payload.tags.map(String).join(",")
+    : String(payload.tags ?? "");
+  const rawGallery = Array.isArray(payload.gallery) ? payload.gallery.slice(0, 6) : [];
+  return {
+    title: String(payload.title ?? "").trim(),
+    excerptInput: String(payload.excerpt ?? "").trim(),
+    body: String(payload.body ?? "").trim(),
+    category: String(payload.category ?? "").trim(),
+    tagsInput,
+    coverUrl: validateMediaUrl(payload.coverUrl, "image", "Cover image"),
+    gallery: rawGallery.map((url) => validateMediaUrl(url, "image", "Gallery image") as string | null).filter((u): u is string => Boolean(u)),
+    audioUrl: validateMediaUrl(payload.audioUrl, "audio", "Audio"),
+  };
+}
+
 export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) {
@@ -57,12 +174,21 @@ export async function POST(req: Request) {
   }
 
   try {
-    const form = await req.formData();
-    const title = String(form.get("title") ?? "").trim();
-    const body = String(form.get("body") ?? "").trim();
-    const excerptInput = String(form.get("excerpt") ?? "").trim();
-    const category = String(form.get("category") ?? "").trim();
-    const tagsInput = String(form.get("tags") ?? "");
+    const contentType = req.headers.get("content-type") ?? "";
+    let input: PostInput;
+    if (contentType.includes("application/json")) {
+      const payload = await req.json().catch(() => null);
+      if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+        return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+      }
+      input = readJsonInput(payload as Record<string, unknown>);
+    } else {
+      const form = await req.formData();
+      input = await readFormInput(form);
+    }
+
+    const { title, excerptInput, body, category, tagsInput, coverUrl, gallery, audioUrl } =
+      input;
 
     if (title.length < 3 || title.length > 120) {
       return NextResponse.json(
@@ -89,52 +215,32 @@ export async function POST(req: Request) {
       )
     ).slice(0, 6);
 
-    const coverEntry = form.get("cover");
-    let coverUrl: string | null = null;
-    if (coverEntry instanceof File && coverEntry.size > 0) {
-      coverUrl = await saveUpload(coverEntry, "image");
-    }
-
-    const galleryEntries = form
-      .getAll("gallery")
-      .filter((f): f is File => f instanceof File && f.size > 0)
-      .slice(0, 6);
-    const gallery: string[] = [];
-    for (const file of galleryEntries) {
-      gallery.push(await saveUpload(file, "image"));
-    }
-
-    const audioEntry = form.get("audio");
-    let audioUrl: string | null = null;
-    if (audioEntry instanceof File && audioEntry.size > 0) {
-      audioUrl = await saveUpload(audioEntry, "audio");
-    }
-
     const excerpt =
       excerptInput.slice(0, 200) ||
       `${plainText(body).slice(0, 157).trimEnd()}…`;
 
     const id = crypto.randomUUID();
-    const slug = uniqueSlug(title);
+    const slug = await uniqueSlug(title);
     const createdAt = new Date().toISOString();
 
-    db.prepare(
+    await db.query(
       `INSERT INTO posts
        (id, author_id, title, slug, excerpt, body, category, tags, cover_url, gallery, audio_url, base_likes, base_saves, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?)`
-    ).run(
-      id,
-      user.id,
-      title,
-      slug,
-      excerpt,
-      body,
-      category,
-      JSON.stringify(tags),
-      coverUrl,
-      JSON.stringify(gallery),
-      audioUrl,
-      createdAt
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, 0, $12)`,
+      [
+        id,
+        user.id,
+        title,
+        slug,
+        excerpt,
+        body,
+        category,
+        JSON.stringify(tags),
+        coverUrl,
+        JSON.stringify(gallery),
+        audioUrl,
+        createdAt,
+      ]
     );
 
     return NextResponse.json({ ok: true, slug });

@@ -18,13 +18,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Fill in both fields." }, { status: 400 });
   }
 
-  const row = db
-    .prepare(
-      "SELECT id, handle, password_hash FROM users WHERE lower(email) = ? OR lower(handle) = ?"
-    )
-    .get(identifier, identifier) as
-    | { id: string; handle: string; password_hash: string }
-    | undefined;
+  const rows = await db.query<{ id: string; handle: string; password_hash: string }>(
+    "SELECT id, handle, password_hash FROM users WHERE lower(email) = $1 OR lower(handle) = $1",
+    [identifier]
+  );
+  const row = rows[0];
 
   if (!row || !verifyPassword(password, row.password_hash)) {
     return NextResponse.json(

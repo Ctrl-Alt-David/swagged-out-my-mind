@@ -15,7 +15,7 @@ const CAT_NOTES: Record<Cat, string> = {
   CULTURE: "Zines, shows, spaces, people, opinions.",
 };
 
-export function WriteForm() {
+export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [excerpt, setExcerpt] = useState("");
@@ -80,19 +80,53 @@ export function WriteForm() {
       return;
     }
 
-    const fd = new FormData();
-    fd.set("title", title.trim());
-    fd.set("excerpt", excerpt.trim());
-    fd.set("body", body.trim());
-    fd.set("category", category);
-    fd.set("tags", tags);
-    if (cover) fd.set("cover", cover);
-    gallery.forEach((file) => fd.append("gallery", file));
-    if (audio) fd.set("audio", audio);
-
     setPending(true);
     try {
-      const res = await fetch("/api/posts", { method: "POST", body: fd });
+      let res: Response;
+      if (blobEnabled) {
+        // On Vercel, files go straight from the browser to Vercel Blob so we
+        // never hit the 4.5MB serverless request body limit.
+        const { upload } = await import("@vercel/blob/client");
+        const uploadFile = async (file: File, kind: "image" | "audio") => {
+          const result = await upload(file.name, file, {
+            access: "public",
+            handleUploadUrl: "/api/upload",
+            clientPayload: kind,
+          });
+          return result.url;
+        };
+        const coverUrl = cover ? await uploadFile(cover, "image") : null;
+        const galleryUrls: string[] = [];
+        for (const file of gallery) galleryUrls.push(await uploadFile(file, "image"));
+        const audioUrl = audio ? await uploadFile(audio, "audio") : null;
+
+        res = await fetch("/api/posts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            title: title.trim(),
+            excerpt: excerpt.trim(),
+            body: body.trim(),
+            category,
+            tags,
+            coverUrl,
+            gallery: galleryUrls,
+            audioUrl,
+          }),
+        });
+      } else {
+        const fd = new FormData();
+        fd.set("title", title.trim());
+        fd.set("excerpt", excerpt.trim());
+        fd.set("body", body.trim());
+        fd.set("category", category);
+        fd.set("tags", tags);
+        if (cover) fd.set("cover", cover);
+        gallery.forEach((file) => fd.append("gallery", file));
+        if (audio) fd.set("audio", audio);
+        res = await fetch("/api/posts", { method: "POST", body: fd });
+      }
+
       if (res.status === 401) {
         router.push("/login?next=/write");
         return;

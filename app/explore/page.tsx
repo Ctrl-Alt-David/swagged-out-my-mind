@@ -28,9 +28,9 @@ export default async function ExplorePage({ searchParams }: Props) {
   const query = (params.q ?? "").trim();
 
   const user = await getCurrentUser();
-  const pins = getBoard({ category: active, query: query || null });
-  const counts = getCategoryCounts();
-  const savedIds = new Set(user ? getSavedPostIds(user.id) : []);
+  const pins = await getBoard({ category: active, query: query || null });
+  const counts = await getCategoryCounts();
+  const savedIds = new Set(user ? await getSavedPostIds(user.id) : []);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
 
   const chipHref = (cat: string | null) => {

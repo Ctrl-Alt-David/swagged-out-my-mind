@@ -1,10 +1,9 @@
-import Database from "better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
 import { hashPassword } from "./password";
 
-// Where the SQLite database and uploaded media live. On a host with a
-// persistent disk (e.g. Render) point DATA_DIR at the disk mount.
+// Where local data lives (PGlite database for dev + uploaded media).
+// In production the database is Postgres via DATABASE_URL.
 export const DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
   : path.join(process.cwd(), "data");
@@ -64,7 +63,17 @@ CREATE INDEX IF NOT EXISTS idx_posts_category ON posts(category);
 CREATE INDEX IF NOT EXISTS idx_comments_post ON comments(post_id);
 `;
 
-function seed(db: Database.Database) {
+export type DbRow = Record<string, any>;
+export type Tx = {
+  query<T = DbRow>(text: string, params?: unknown[]): Promise<T[]>;
+};
+
+type Driver = Tx & {
+  exec(sql: string): Promise<void>;
+  transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T>;
+};
+
+async function seed(tx: Tx): Promise<void> {
   const users = [
     {
       id: "u-nova",
@@ -507,107 +516,225 @@ Then go break it.`,
     },
   ];
 
-  const tx = db.transaction(() => {
-    const insertUser = db.prepare(
-      `INSERT OR IGNORE INTO users (id, handle, name, email, password_hash, bio, avatar, created_at)
-       VALUES (@id, @handle, @name, @email, @password, @bio, @avatar, @createdAt)`
+  for (const u of users) {
+    await tx.query(
+      `INSERT INTO users (id, handle, name, email, password_hash, bio, avatar, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT DO NOTHING`,
+      [
+        u.id,
+        u.handle,
+        u.name,
+        u.email,
+        hashPassword("password"),
+        u.bio,
+        u.avatar,
+        "2026-10-01T12:00:00Z",
+      ]
     );
-    const insertPost = db.prepare(
-      `INSERT OR IGNORE INTO posts (id, author_id, title, slug, excerpt, body, category, tags, cover_url, gallery, audio_url, base_likes, base_saves, created_at)
-       VALUES (@id, @authorId, @title, @slug, @excerpt, @body, @category, @tags, @cover, @gallery, @audio, @likes, @saves, @date)`
-    );
-    const insertLike = db.prepare(
-      "INSERT OR IGNORE INTO likes (user_id, post_id) VALUES (?, ?)"
-    );
-    const insertSave = db.prepare(
-      "INSERT OR IGNORE INTO saves (user_id, post_id) VALUES (?, ?)"
-    );
-    const insertComment = db.prepare(
-      "INSERT OR IGNORE INTO comments (id, post_id, user_id, body, created_at) VALUES (?, ?, ?, ?, ?)"
-    );
+  }
 
-    users.forEach((u) => {
-      insertUser.run({
-        ...u,
-        password: hashPassword("password"),
-        createdAt: "2026-10-01T12:00:00Z",
-      });
+  for (const p of posts) {
+    await tx.query(
+      `INSERT INTO posts
+       (id, author_id, title, slug, excerpt, body, category, tags, cover_url, gallery, audio_url, base_likes, base_saves, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+       ON CONFLICT DO NOTHING`,
+      [
+        p.id,
+        p.authorId,
+        p.title,
+        p.slug,
+        p.excerpt,
+        p.body,
+        p.category,
+        JSON.stringify(p.tags),
+        p.cover,
+        JSON.stringify(p.gallery),
+        p.audio ?? null,
+        p.likes,
+        p.saves,
+        p.date,
+      ]
+    );
+  }
+
+  const seededLikes: [string, string][] = [
+    ["u-nova", "p2"],
+    ["u-nova", "p4"],
+    ["u-nova", "p6"],
+    ["u-nova", "p7"],
+    ["u-dex", "p1"],
+    ["u-dex", "p4"],
+    ["u-dex", "p8"],
+    ["u-silk", "p1"],
+    ["u-silk", "p2"],
+    ["u-silk", "p5"],
+  ];
+  for (const [u, p] of seededLikes) {
+    await tx.query(
+      "INSERT INTO likes (user_id, post_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+      [u, p]
+    );
+  }
+
+  const seededSaves: [string, string][] = [
+    ["u-nova", "p2"],
+    ["u-nova", "p7"],
+    ["u-dex", "p1"],
+    ["u-dex", "p6"],
+    ["u-silk", "p1"],
+    ["u-silk", "p3"],
+    ["u-silk", "p9"],
+  ];
+  for (const [u, p] of seededSaves) {
+    await tx.query(
+      "INSERT INTO saves (user_id, post_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+      [u, p]
+    );
+  }
+
+  for (const c of comments) {
+    await tx.query(
+      "INSERT INTO comments (id, post_id, user_id, body, created_at) VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING",
+      [c.id, c.postId, c.userId, c.body, c.date]
+    );
+  }
+}
+
+/**
+ * In production (and whenever DATABASE_URL is set) this talks to Postgres.
+ * Locally without DATABASE_URL it runs an embedded Postgres (PGlite) stored
+ * in DATA_DIR/pgdata, so the SQL is identical in both environments.
+ */
+function databaseUrl(): string | null {
+  return (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.DATABASE_POSTGRES_URL ||
+    null
+  );
+}
+
+function needsSsl(url: string): boolean {
+  if (/sslmode=disable/i.test(url)) return false;
+  try {
+    const host = new URL(url).hostname;
+    return !(host === "localhost" || host === "127.0.0.1" || host === "::1");
+  } catch {
+    return true;
+  }
+}
+
+async function connect(): Promise<Driver> {
+  const url = databaseUrl();
+
+  if (!url && process.env.VERCEL) {
+    throw new Error(
+      "No database configured. Connect a Postgres database to this Vercel project and set DATABASE_URL."
+    );
+  }
+
+  if (url) {
+    const { Pool } = await import("pg");
+    const pool = new Pool({
+      connectionString: url,
+      ssl: needsSsl(url) ? { rejectUnauthorized: false } : undefined,
+      max: 5,
+      idleTimeoutMillis: 10_000,
     });
 
-    posts.forEach((p) => {
-      insertPost.run({
-        id: p.id,
-        authorId: p.authorId,
-        title: p.title,
-        slug: p.slug,
-        excerpt: p.excerpt,
-        body: p.body,
-        category: p.category,
-        tags: JSON.stringify(p.tags),
-        cover: p.cover,
-        gallery: JSON.stringify(p.gallery),
-        audio: p.audio ?? null,
-        likes: p.likes,
-        saves: p.saves,
-        date: p.date,
-      });
-    });
+    return {
+      async query(text, params) {
+        const result = await pool.query(text, params);
+        return result.rows;
+      },
+      async exec(sql) {
+        await pool.query(sql);
+      },
+      async transaction(fn) {
+        const client = await pool.connect();
+        try {
+          await client.query("BEGIN");
+          const value = await fn({
+            async query(text, params) {
+              const result = await client.query(text, params);
+              return result.rows;
+            },
+          });
+          await client.query("COMMIT");
+          return value;
+        } catch (err) {
+          await client.query("ROLLBACK").catch(() => {});
+          throw err;
+        } finally {
+          client.release();
+        }
+      },
+    };
+  }
 
-    const seededLikes: [string, string][] = [
-      ["u-nova", "p2"],
-      ["u-nova", "p4"],
-      ["u-nova", "p6"],
-      ["u-nova", "p7"],
-      ["u-dex", "p1"],
-      ["u-dex", "p4"],
-      ["u-dex", "p8"],
-      ["u-silk", "p1"],
-      ["u-silk", "p2"],
-      ["u-silk", "p5"],
-    ];
-    seededLikes.forEach(([u, p]) => insertLike.run(u, p));
+  const { PGlite } = await import("@electric-sql/pglite");
+  const dir = path.join(DATA_DIR, "pgdata");
+  fs.mkdirSync(dir, { recursive: true });
+  const pglite = await PGlite.create(dir);
 
-    const seededSaves: [string, string][] = [
-      ["u-nova", "p2"],
-      ["u-nova", "p7"],
-      ["u-dex", "p1"],
-      ["u-dex", "p6"],
-      ["u-silk", "p1"],
-      ["u-silk", "p3"],
-      ["u-silk", "p9"],
-    ];
-    seededSaves.forEach(([u, p]) => insertSave.run(u, p));
+  return {
+    async query<T = DbRow>(text: string, params?: unknown[]): Promise<T[]> {
+      const result = await pglite.query(text, params ?? []);
+      return result.rows as T[];
+    },
+    async exec(sql) {
+      await pglite.exec(sql);
+    },
+    async transaction(fn) {
+      return pglite.transaction(async (tx) =>
+        fn({
+          async query<T = DbRow>(text: string, params?: unknown[]): Promise<T[]> {
+            const result = await tx.query(text, params ?? []);
+            return result.rows as T[];
+          },
+        })
+      );
+    },
+  };
+}
 
-    comments.forEach((c) => insertComment.run(c.id, c.postId, c.userId, c.body, c.date));
+async function init(): Promise<Driver> {
+  const driver = await connect();
+  await driver.exec(SCHEMA);
+
+  // Serialise first-run seeding across concurrent serverless instances.
+  await driver.transaction(async (tx) => {
+    await tx.query("SELECT pg_advisory_xact_lock(918273645)");
+    const rows = await tx.query<{ n: number }>(
+      "SELECT COUNT(*)::int AS n FROM users"
+    );
+    if ((rows[0]?.n ?? 0) === 0) await seed(tx);
   });
 
-  tx();
+  return driver;
 }
 
-function createDb(): Database.Database {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  const instance = new Database(path.join(DATA_DIR, "zine.db"));
-  instance.pragma("journal_mode = WAL");
-  instance.pragma("busy_timeout = 5000");
-  instance.pragma("foreign_keys = ON");
-  instance.exec(SCHEMA);
-  const count = instance.prepare("SELECT COUNT(*) AS n FROM users").get() as { n: number };
-  if (count.n === 0) seed(instance);
-  return instance;
-}
+const globalForDb = globalThis as unknown as { __zineDb?: Promise<Driver> };
 
-const globalForDb = globalThis as unknown as { __zineDb?: Database.Database };
-
-function getDb(): Database.Database {
-  if (!globalForDb.__zineDb) globalForDb.__zineDb = createDb();
+function getDriver(): Promise<Driver> {
+  if (!globalForDb.__zineDb) {
+    globalForDb.__zineDb = init().catch((err) => {
+      globalForDb.__zineDb = undefined;
+      throw err;
+    });
+  }
   return globalForDb.__zineDb;
 }
 
-// Opened lazily on first query, so `next build` never needs the data disk.
-export const db: Database.Database = new Proxy({} as Database.Database, {
-  get(_target, prop) {
-    const instance = getDb();
-    const value = Reflect.get(instance, prop, instance);
-    return typeof value === "function" ? value.bind(instance) : value;
+export const db = {
+  async query<T = DbRow>(text: string, params: unknown[] = []): Promise<T[]> {
+    const driver = await getDriver();
+    return (await driver.query(text, params)) as T[];
   },
-});
+  async transaction<T>(fn: (tx: Tx) => Promise<T>): Promise<T> {
+    const driver = await getDriver();
+    return driver.transaction(fn);
+  },
+};

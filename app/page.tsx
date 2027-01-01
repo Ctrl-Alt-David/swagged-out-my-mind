@@ -16,10 +16,10 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const user = await getCurrentUser();
-  const posts = getPosts({ limit: 10 });
-  const pins = getBoard({ limit: 6 }).slice(0, 7);
-  const counts = getCategoryCounts();
-  const savedIds = new Set(user ? getSavedPostIds(user.id) : []);
+  const posts = await getPosts({ limit: 10 });
+  const pins = (await getBoard({ limit: 6 })).slice(0, 7);
+  const counts = await getCategoryCounts();
+  const savedIds = new Set(user ? await getSavedPostIds(user.id) : []);
   const contributors = new Set(posts.map((p) => p.author.id)).size;
 
   const featured = posts[0];

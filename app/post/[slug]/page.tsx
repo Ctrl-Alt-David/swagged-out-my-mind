@@ -20,7 +20,7 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = await getPostBySlug(slug);
   if (!post) return { title: "Post not found" };
   return {
     title: post.title,
@@ -36,12 +36,12 @@ export async function generateMetadata({ params }: Props) {
 export default async function PostPage({ params }: Props) {
   const { slug } = await params;
   const user = await getCurrentUser();
-  const post = getPostBySlug(slug, user?.id);
+  const post = await getPostBySlug(slug, user?.id);
   if (!post) notFound();
 
-  const comments = getComments(post.id);
-  const author = getAuthorByHandle(post.author.handle);
-  const related = getPosts({ authorId: post.author.id, limit: 4 }).filter(
+  const comments = await getComments(post.id);
+  const author = await getAuthorByHandle(post.author.handle);
+  const related = (await getPosts({ authorId: post.author.id, limit: 4 })).filter(
     (p) => p.id !== post.id
   );
   const loginHref = `/login?next=${encodeURIComponent(`/post/${post.slug}`)}`;

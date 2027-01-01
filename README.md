@@ -4,9 +4,10 @@ A street-level zine for **fits, art, sound and culture** — a full-stack publis
 platform with a Pinterest-style pinboard, real accounts, file uploads and a
 deliberately loud zine/poster aesthetic. Wear it. Make it. Post it.
 
-Built with **Next.js 15 (App Router)**, **React 19**, **TypeScript** and
-**SQLite** (`better-sqlite3`). No UI framework, no stock photography — the
-design system and all seeded poster art are hand-built.
+Built with **Next.js 15 (App Router)**, **React 19**, **TypeScript**,
+**Postgres** (`pg`, with embedded PGlite for local dev) and **Vercel Blob** for
+uploads. No UI framework, no stock photography — the design system and all
+seeded poster art are hand-built.
 
 ![Home page](screenshots/home-full.png)
 
@@ -22,8 +23,9 @@ design system and all seeded poster art are hand-built.
 - **Social actions** — like, save/pin and comment on any post.
 - **Write page** — a proper Markdown editor with a formatting toolbar,
   `Ctrl/Cmd + B / I / K`, smart Enter that continues lists and quotes,
-  Tab indentation, live preview, and cover/gallery/audio uploads. Original
-  uploads are stored locally and streamed back through `/api/media/[name]`.
+  Tab indentation, live preview, and cover/gallery/audio uploads. In local dev
+  uploads are stored in `data/uploads` and served via `/api/media/[name]`; on
+  Vercel the browser uploads straight to Vercel Blob (through `/api/upload`).
 - **Profiles** — author bios, post counts, likes received and their published work.
 - **Responsive zine UI** — acid-lime/black/orange palette, oversized display
   type, marquee ticker, sticker labels and a two-column mobile pinboard.
@@ -103,52 +105,56 @@ The login screen also has a **Fill demo details** shortcut.
 
 ## Data & uploads
 
-- SQLite database: `data/zine.db` (created and seeded on first request).
-- Uploaded media: `data/uploads/` (gitignored), served at `/api/media/...`.
-- Session secret: `data/.secret` (generated once), or set `AUTH_SECRET`.
-- **Reset the demo:** stop the server, delete `data/zine.db`, start again.
+- **Database:** in production (or whenever `DATABASE_URL` is set) the app talks
+  to Postgres over `pg`. Locally with no `DATABASE_URL` it runs an embedded
+  Postgres (**PGlite**) stored in `data/pgdata` (gitignored) — same SQL dialect.
+  The schema and demo content seed themselves on first request.
+- **Uploads:** local dev writes to `data/uploads/` (gitignored), served at
+  `/api/media/...`. When `BLOB_READ_WRITE_TOKEN` is set (on Vercel), files are
+  uploaded from the browser directly to Vercel Blob via `/api/upload`.
+- **Session secret:** `data/.secret` locally (generated once), or `AUTH_SECRET`.
+  On Vercel `AUTH_SECRET` is required.
+- **Reset the local demo:** stop the server, delete `data/pgdata`, start again.
 - **Limits:** images up to 10 MB (JPG, PNG, WEBP, GIF, AVIF); audio up to 20 MB
   (MP3, WAV, OGG, M4A, WEBM).
 
-Optional environment variables (see `.env.example`):
+Environment variables (see `.env.example`):
 
 ```bash
-DATA_DIR=./data                  # where the SQLite DB + uploads live
-AUTH_SECRET=change-me            # otherwise generated in $DATA_DIR/.secret
+DATABASE_URL=postgres://...      # Postgres connection string; omit locally for PGlite
+AUTH_SECRET=change-me            # required on Vercel
+BLOB_READ_WRITE_TOKEN=...        # enables Vercel Blob uploads (auto on Vercel)
 NEXT_PUBLIC_SITE_URL=https://example.com   # metadata base URL
+DATA_DIR=./data                  # local only: where PGlite + uploads live
 ```
 
-## Deploy on Render
+## Deploy on Vercel
 
-Render runs the app as a long-lived Node server with a persistent disk, so the
-SQLite database and uploads work unchanged. A disk requires a paid instance
-type (Starter or higher); free services have an ephemeral filesystem.
+Vercel runs the app as serverless functions, so the database and uploads live
+outside the function filesystem.
 
-**Option A — Blueprint (quickest):**
+1. Push this repo to GitHub, then in Vercel choose **Add New → Project** and
+   import the repository (framework preset: **Next.js**; no build settings to
+   change).
+2. **Database:** in the Vercel Marketplace (or directly on Neon/Supabase), create
+   a Postgres database and connect it to the project. That injects
+   `DATABASE_URL` (or `POSTGRES_URL`) into the project's environment variables.
+3. **Uploads:** in the Vercel dashboard open **Storage → Create → Blob** and
+   connect the store to the project. This injects `BLOB_READ_WRITE_TOKEN`.
+4. **Settings → Environment Variables:** add
+   - `AUTH_SECRET` — any long random string, e.g.
+     `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+   - `NEXT_PUBLIC_SITE_URL` — `https://<your-project>.vercel.app` (or your
+     domain).
+5. Deploy. The schema and demo content seed themselves on the first request.
 
-1. Push this repo to GitHub.
-2. In the Render dashboard, choose **New → Blueprint** and pick the repo.
-3. Render reads `render.yaml` and creates the web service, a 1 GB disk mounted
-   at `/var/data`, `DATA_DIR=/var/data`, and a generated `AUTH_SECRET`.
-4. Set `NEXT_PUBLIC_SITE_URL` to your Render URL
-   (`https://<service-name>.onrender.com`) when prompted, or afterwards in
-   **Environment** (then redeploy).
+Notes:
 
-**Option B — Manual web service:**
-
-1. **New → Web Service**, connect the GitHub repo.
-2. Runtime **Node**, build command `npm ci && npm run build`, start command
-   `npm run start`. The start script listens on `PORT` on `0.0.0.0`.
-3. Add a disk: mount path `/var/data`, any size.
-4. Add environment variables: `DATA_DIR=/var/data`,
-   `AUTH_SECRET=<random hex>`, `NEXT_PUBLIC_SITE_URL=https://<your-url>`,
-   `NODE_VERSION=22.16.0`.
-5. Create the service and wait for the first deploy to finish.
-
-The database schema and demo content seed themselves on the first request.
-Uploads and new accounts persist on the disk across deploys and restarts.
-Note: a fresh disk starts with only the seeded content — the local
-`data/zine.db` (and your local "Ego" post) is not part of the repo.
+- A fresh database starts with only the 9 seeded posts and 3 demo accounts — the
+  local `data/pgdata` database (including any local posts such as "Ego") is not
+  part of the repo.
+- Both the Postgres and Blob free tiers are enough to run this project; no paid
+  plan is required.
 
 ## Project structure
 
@@ -160,16 +166,16 @@ app/
   profile/[handle]/     author profile and their work
   write/                publish form (auth required)
   login/ signup/        auth pages
-  api/                  posts, media, auth, likes, saves, comments
+  api/                  posts, media, upload (Blob), auth, likes, saves, comments
 components/             nav, footer, cards, forms, poster UI pieces
 lib/
-  db.ts                 schema, seed data, SQLite singleton
-  queries.ts            post/pin/comment/auth queries
+  db.ts                 schema, seed data, Postgres/PGlite driver
+  queries.ts            post/pin/comment/auth queries (async)
   session.ts            signed cookie sessions
   uploads.ts            validation + local file storage
   password.ts           scrypt hashing
 public/seed/            original SVG poster art + demo audio loop
-data/                   runtime database and uploads (gitignored)
+data/                   local PGlite database and uploads (gitignored)
 ```
 
 ## Dev scripts
@@ -189,6 +195,7 @@ dev server running on port 3000.
 ## Notes
 
 - `npm audit` is clean; `overrides` pins a patched PostCSS 8.x inside Next.
-- Seeding is idempotent (`INSERT OR IGNORE`), so restarting never duplicates content.
-- Code is TypeScript throughout; the app uses the Node.js runtime for SQLite and
-  filesystem access.
+- Seeding is idempotent (`ON CONFLICT DO NOTHING`) and guarded by a Postgres
+  advisory lock, so concurrent cold starts never duplicate content.
+- Code is TypeScript throughout; routes and pages that touch the database use
+  the Node.js runtime.

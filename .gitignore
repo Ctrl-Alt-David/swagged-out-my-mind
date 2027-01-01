@@ -3,8 +3,11 @@ node_modules
 out
 data/*.db
 data/*.db-*
+data/pgdata
+data/pgdata-*
 data/.secret
 data/uploads
 *.tsbuildinfo
 next-env.d.ts
 .env*.local
+screenshots/test-*.png
