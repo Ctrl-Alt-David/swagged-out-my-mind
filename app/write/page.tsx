@@ -21,8 +21,7 @@ export default async function WritePage() {
             You need a <em>key</em>
           </h1>
           <p className="gate-sub">
-            Log in or join the zine to publish your work. Free, no gatekeepers, no
-            algorithm — just the wall.
+            Log in or join the zine to publish your work.
           </p>
           <div className="gate-actions">
             <Link href="/login?next=/write" className="btn btn-acid">
@@ -43,7 +42,7 @@ export default async function WritePage() {
         <div>
           <span className="kicker">Draft room / new post</span>
           <h1 className="write-title">
-            Make <em>something</em>
+            Create <em>something</em>
           </h1>
         </div>
         <span className="draft-badge">Draft mode</span>
