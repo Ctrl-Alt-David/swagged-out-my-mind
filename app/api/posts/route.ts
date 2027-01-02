@@ -2,12 +2,8 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
-import {
-  AUDIO_EXTENSIONS,
-  IMAGE_EXTENSIONS,
-  saveUpload,
-  UploadError,
-} from "@/lib/uploads";
+import { AUDIO_EXTENSIONS, IMAGE_EXTENSIONS, mediaExtension } from "@/lib/media";
+import { saveUpload, UploadError } from "@/lib/uploads";
 import { CATEGORIES } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -71,38 +67,45 @@ function validateMediaUrl(
   if (!url) return null;
 
   const allowed = kind === "image" ? IMAGE_EXTENSIONS : AUDIO_EXTENSIONS;
-  const extOf = (p: string) => {
-    const last = p.split("/").pop() ?? "";
-    const dot = last.lastIndexOf(".");
-    return dot === -1 ? "" : last.slice(dot + 1).toLowerCase();
-  };
+  const ext = mediaExtension(url);
 
-  let pathname: string;
   if (url.startsWith("/api/media/")) {
-    pathname = url;
+    // Local upload served by /api/media/[name].
   } else {
     try {
       const parsed = new URL(url);
       if (
         parsed.protocol !== "https:" ||
-        !/^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/i.test(parsed.hostname)
+        !/^(?:[a-z0-9-]+\.)+blob\.vercel-storage\.com$/i.test(parsed.hostname)
       ) {
         throw new Error("bad host");
       }
-      pathname = parsed.pathname;
     } catch {
       throw new UploadError(`${label} must be an uploaded file.`);
     }
   }
 
-  if (!allowed.has(extOf(pathname))) {
+  if (!allowed.has(ext)) {
     throw new UploadError(
       kind === "image"
         ? `${label} must be a JPG, PNG, WEBP, GIF or AVIF file.`
-        : `${label} must be an MP3, WAV, OGG or M4A file.`
+        : `${label} must be an MP3, WAV, OGG, M4A or WEBM file.`
     );
   }
   return url;
+}
+
+const INLINE_IMAGE = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+
+function validateInlineImages(body: string): void {
+  let count = 0;
+  for (const match of body.matchAll(INLINE_IMAGE)) {
+    count += 1;
+    if (count > 30) {
+      throw new UploadError("A post can include up to 30 inline images.");
+    }
+    validateMediaUrl(match[1], "image", "Inline image");
+  }
 }
 
 type PostInput = {
@@ -202,6 +205,7 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    validateInlineImages(body);
     if (!CATEGORIES.includes(category as never)) {
       return NextResponse.json({ error: "Pick a valid category." }, { status: 400 });
     }

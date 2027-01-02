@@ -294,6 +294,13 @@ async function connect(): Promise<Driver> {
       max: 5,
       idleTimeoutMillis: 10_000,
       connectionTimeoutMillis: 10_000,
+      keepAlive: true,
+    });
+    // Idle Postgres connections (e.g. Supabase pooler) can be dropped at any
+    // time. Without a listener that becomes an unhandled 'error' event and can
+    // take down the server instance after a quiet period.
+    pool.on("error", (err) => {
+      console.error("Postgres pool error (idle client):", err.message);
     });
 
     return {

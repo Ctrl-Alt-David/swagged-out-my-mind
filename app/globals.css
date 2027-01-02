@@ -1816,6 +1816,23 @@ a.tag:hover {
   margin: 2.2em 0;
 }
 
+.prose-figure {
+  margin: 2em 0;
+}
+
+.prose-figure img,
+.prose-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border: 2px solid var(--ink);
+  background: var(--paper-2);
+}
+
+.prose-image {
+  margin: 1.6em 0;
+}
+
 /* gallery */
 .post-gallery {
   margin-top: 2.4em;
@@ -2319,6 +2336,29 @@ a.tag:hover {
   margin-bottom: 16px;
 }
 
+.draft-restored {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 2px solid var(--ink);
+  background: var(--white);
+  padding: 9px 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.draft-restored button {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
 /* =========================================================
    write page
    ========================================================= */
@@ -2551,10 +2591,22 @@ a.tag:hover {
   font-size: 12px;
 }
 
-.md-tool-link {
+.md-tool-link,
+.md-tool-image {
   font-size: 8.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.md-tool-image {
+  background: var(--acid);
+}
+
+.md-status-error {
+  color: var(--blaze);
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0.02em;
 }
 
 .md-tool-rule {

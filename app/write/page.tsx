@@ -47,7 +47,10 @@ export default async function WritePage() {
         </div>
         <span className="draft-badge">Draft mode</span>
       </div>
-      <WriteForm blobEnabled={Boolean(process.env.BLOB_READ_WRITE_TOKEN)} />
+      <WriteForm
+        blobEnabled={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
+        draftKey={user.id}
+      />
     </div>
   );
 }

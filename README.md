@@ -16,16 +16,19 @@ poster art are hand-built.
 - **Feed & explore** — a magazine-style home feed plus a masonry pinboard with
   category filters and full-text search across titles, tags and bodies.
 - **Posts** — long-form Markdown prose with headings, quotes, nested and task
-  lists, inline code, code blocks, rules and links, plus cover image, gallery
-  (up to 6 images), audio embeds, tags, reading time and related posts.
+  lists, inline code, code blocks, rules, links and inline images, plus cover
+  image, gallery (up to 6 images), audio embeds, tags, reading time and related
+  posts.
 - **Real accounts** — email + password signup, login with email *or* handle,
   scrypt password hashing and HMAC-signed, httpOnly session cookies.
 - **Social actions** — like, save/pin and comment on any post.
 - **Write page** — a proper Markdown editor with a formatting toolbar,
   `Ctrl/Cmd + B / I / K`, smart Enter that continues lists and quotes,
-  Tab indentation, live preview, and cover/gallery/audio uploads. In local dev
-  uploads are stored in `data/uploads` and served via `/api/media/[name]`; on
-  Vercel the browser uploads straight to Vercel Blob (through `/api/upload`).
+  Tab indentation, live preview, inline image uploads from the toolbar, and
+  cover/gallery/audio uploads. Unfinished drafts autosave on-device and restore
+  after a reload or browser tab discard. In local dev uploads are stored in
+  `data/uploads` and served via `/api/media/[name]`; on Vercel the browser
+  uploads straight to Vercel Blob (through `/api/upload`).
 - **Profiles** — author bios, post counts, likes received and their published work.
 - **Responsive zine UI** — acid-lime/black/orange palette, oversized display
   type, marquee ticker, sticker labels and a two-column mobile pinboard.
@@ -46,6 +49,8 @@ line — because that is how people actually type.
 - **Tasks** — `- [ ] to do` / `- [x] done`
 - **Emphasis** — `**bold**`, `*italic*`, `~~strike~~`, `` `inline code` ``
 - **Links** — `[label](https://example.com)`
+- **Images** — `![alt text](/api/media/...)`; the toolbar **Image** button
+  uploads a picture and inserts it at the cursor
 - **Code blocks** — fenced with three backticks
 - **Divider** — `---`
 - **Line breaks** — a single newline inside a paragraph (`Shift+Enter`)

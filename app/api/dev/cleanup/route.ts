@@ -19,8 +19,9 @@ export async function POST() {
     cover_url: string | null;
     audio_url: string | null;
     gallery: string;
+    body: string;
   }>(
-    "SELECT id, slug, cover_url, audio_url, gallery FROM posts WHERE slug LIKE 'paste-up-study-test%' OR slug LIKE 'editor-render-test%'"
+    "SELECT id, slug, cover_url, audio_url, gallery, body FROM posts WHERE slug LIKE 'paste-up-study-test%' OR slug LIKE 'editor-render-test%'"
   );
 
   const removedUploads: string[] = [];
@@ -39,6 +40,11 @@ export async function POST() {
     removeMedia(post.cover_url);
     removeMedia(post.audio_url);
     for (const url of JSON.parse(post.gallery || "[]")) removeMedia(url);
+    for (const match of (post.body ?? "").matchAll(
+      /!\[[^\]]*\]\((\/api\/media\/[^)\s]+)/g
+    )) {
+      removeMedia(match[1]);
+    }
     await db.query("DELETE FROM posts WHERE id = $1", [post.id]);
   }
 

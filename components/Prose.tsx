@@ -8,20 +8,42 @@ import React from "react";
  * paragraphs and single line breaks.
  *
  * Inline: **bold**, *italic*, ***both***, __bold__, _italic_, ~~strike~~,
- * `code` and safe [links](https://example.com).
+ * `code`, safe [links](https://example.com) and ![inline images](/api/media/x.jpg).
  *
  * Unlike a strict Markdown parser, a quote or list may interrupt a paragraph
  * without a blank line — which is how people actually type in the editor.
  */
 
 const INLINE_PATTERN =
-  /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|`[^`]+`|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*|_[^_\n]+_)/g;
+  /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|`[^`]+`|!\[[^\]]*\]\([^)]+\)|\[[^\]]+\]\([^)]+\)|\*[^*\n]+\*|_[^_\n]+_)/g;
 
 const SAFE_HREF = /^(https?:\/\/|mailto:|\/|#)/i;
+const SAFE_IMAGE = /^(https?:\/\/|\/(?!\/))/i;
+const IMAGE_MD = /^!\[([^\]]*)\]\(([^)]+)\)$/;
 
 function safeHref(raw: string): string | null {
   const href = raw.trim();
   return href && SAFE_HREF.test(href) ? href : null;
+}
+
+function safeImageSrc(raw: string): string | null {
+  const src = raw.trim().split(/\s+/)[0] ?? "";
+  if (!src || !SAFE_IMAGE.test(src)) return null;
+  if (src.startsWith("/")) return src;
+  try {
+    const parsed = new URL(src);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseImageMarkdown(part: string): { alt: string; src: string } | null {
+  const match = IMAGE_MD.exec(part.trim());
+  if (!match) return null;
+  const src = safeImageSrc(match[2]);
+  if (!src) return null;
+  return { alt: match[1], src };
 }
 
 function renderInline(text: string, prefix: string): React.ReactNode[] {
@@ -56,6 +78,23 @@ function renderInline(text: string, prefix: string): React.ReactNode[] {
 
     if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) {
       return <code key={key}>{part.slice(1, -1)}</code>;
+    }
+
+    if (part.startsWith("![")) {
+      const image = parseImageMarkdown(part);
+      if (image) {
+        return (
+          <img
+            key={key}
+            className="prose-image"
+            src={image.src}
+            alt={image.alt}
+            loading="lazy"
+          />
+        );
+      }
+      const broken = IMAGE_MD.exec(part);
+      return <React.Fragment key={key}>{broken ? broken[1] : part}</React.Fragment>;
     }
 
     if (part.startsWith("[")) {
@@ -350,6 +389,18 @@ export function Prose({ body, className = "" }: { body: string; className?: stri
     while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) {
       paragraph.push(lines[i]);
       i += 1;
+    }
+
+    if (paragraph.length === 1) {
+      const figure = parseImageMarkdown(paragraph[0]);
+      if (figure) {
+        blocks.push(
+          <figure key={`fig-${i}`} className="prose-figure">
+            <img src={figure.src} alt={figure.alt} loading="lazy" />
+          </figure>
+        );
+        continue;
+      }
     }
 
     blocks.push(

@@ -371,6 +371,151 @@ await page.keyboard.press("Control+z");
 const undone = await body();
 check("undo restores text", [bolded, undone], ["**undo** me", "undo me"]);
 
+// ---------- draft autosave + restore ----------
+await page.goto(`${base}/write`, { waitUntil: "networkidle" });
+await page.evaluate(() => localStorage.clear());
+await page.reload({ waitUntil: "networkidle" });
+await page.fill("#post-title", "Draft Autosave Test");
+await page.fill("#post-body", "Draft body saved on this device for later.");
+await page.waitForTimeout(700);
+const savedDraft = await page.evaluate(
+  () => Object.keys(localStorage).filter((k) => k.startsWith("som:draft:")).length
+);
+check("draft autosaved", savedDraft, 1);
+await page.reload({ waitUntil: "networkidle" });
+await page.waitForSelector(".draft-restored", { timeout: 5000 });
+await page.waitForFunction(
+  () => document.querySelector("#post-body")?.value.includes("Draft body saved"),
+  null,
+  { timeout: 5000 }
+);
+check(
+  "draft restored after reload",
+  [await page.inputValue("#post-title"), await page.inputValue("#post-body")],
+  ["Draft Autosave Test", "Draft body saved on this device for later."]
+);
+
+// ---------- inline image upload + preview + publish ----------
+await page.evaluate(() => localStorage.clear());
+await page.reload({ waitUntil: "networkidle" });
+await page.fill("#post-title", "Editor Render Test Inline");
+await page.fill(
+  "#post-body",
+  "Opening line with enough words for an inline image post.\n\n"
+);
+await page.locator("#post-body").focus();
+await page.keyboard.press("Control+End");
+const art = await context.newPage();
+await art.setViewportSize({ width: 320, height: 180 });
+await art.setContent('<body style="margin:0;background:#ff4d17"></body>');
+await art.screenshot({ path: `${outDir}/inline-test.png` });
+await art.close();
+await page
+  .locator(".md-editor input[type=file]")
+  .setInputFiles(`${outDir}/inline-test.png`);
+await page.waitForFunction(
+  () =>
+    /!\[inline-test\]\(\/api\/media\/[^)]+\.png\)/.test(
+      document.querySelector("#post-body")?.value ?? ""
+    ),
+  null,
+  { timeout: 15000 }
+);
+fs.rmSync(`${outDir}/inline-test.png`, { force: true });
+const bodyWithImage = await body();
+check(
+  "editor inserts inline image markdown",
+  /!\[inline-test\]\(\/api\/media\/[^)]+\.png\)/.test(bodyWithImage),
+  true
+);
+await page.keyboard.type("Words after the image.");
+await page.getByRole("tab", { name: "Preview" }).click();
+const inlinePreview = await page.evaluate(() => {
+  const imgs = Array.from(document.querySelectorAll(".md-preview .prose img"));
+  return {
+    count: imgs.length,
+    cls: imgs[0]?.className ?? "",
+    src: imgs[0]?.getAttribute("src") ?? "",
+  };
+});
+check(
+  "preview shows inline image",
+  [
+    inlinePreview.count,
+    inlinePreview.cls.includes("prose-image"),
+    inlinePreview.src.startsWith("/api/media/"),
+  ],
+  [1, true, true]
+);
+await page.getByRole("tab", { name: "Write" }).click();
+await Promise.all([
+  page.waitForURL("**/post/editor-render-test-inline", { timeout: 30000 }),
+  page.locator('form.write-grid button[type="submit"]').click(),
+]);
+await page.waitForLoadState("networkidle");
+const publishedInline = await page.evaluate(() => {
+  const imgs = Array.from(document.querySelectorAll(".prose img"));
+  return { count: imgs.length, src: imgs[0]?.getAttribute("src") ?? "" };
+});
+check(
+  "published post renders inline image",
+  [publishedInline.count, publishedInline.src.startsWith("/api/media/")],
+  [1, true]
+);
+const draftsAfterPublish = await page.evaluate(
+  () => Object.keys(localStorage).filter((k) => k.startsWith("som:draft:")).length
+);
+check("draft cleared after publish", draftsAfterPublish, 0);
+
+// ---------- publish error path keeps the form usable ----------
+await page.goto(`${base}/write`, { waitUntil: "networkidle" });
+await page.evaluate(() => localStorage.clear());
+await page.fill("#post-title", "Editor Render Test Bad Cover");
+await page.fill("#post-body", "Enough words for the publish error path check.");
+const badFile = `${outDir}/not-an-image.txt`;
+fs.writeFileSync(badFile, "not an image");
+await page.setInputFiles("#cover-input", badFile);
+await page.locator('form.write-grid button[type="submit"]').click();
+await page.waitForSelector(".write-side .error-box", { timeout: 10000 });
+const errText = await page.locator(".write-side .error-box").textContent();
+const btnLabel = await page.locator('form.write-grid button[type="submit"]').textContent();
+check(
+  "publish error surfaced and form unlocked",
+  [/image/i.test(errText ?? ""), /Publish post/.test(btnLabel ?? "")],
+  [true, true]
+);
+fs.rmSync(badFile, { force: true });
+
+// ---------- API rejects untrusted inline image URLs ----------
+const badApi = await page.request.post(`${base}/api/posts`, {
+  data: {
+    title: "Editor Render Test External Image",
+    body: "Enough body text here.\n\n![x](https://evil.example.com/x.png)",
+    category: "ART",
+    tags: "",
+  },
+});
+const badApiData = await badApi.json().catch(() => ({}));
+check(
+  "api rejects external inline image",
+  [badApi.status(), /Inline image/i.test(badApiData.error ?? "")],
+  [400, true]
+);
+const badExt = await page.request.post(`${base}/api/posts`, {
+  data: {
+    title: "Editor Render Test Bad Inline Ext",
+    body: "Enough body text here.\n\n![x](/api/media/abc.txt)",
+    category: "ART",
+    tags: "",
+  },
+});
+const badExtData = await badExt.json().catch(() => ({}));
+check(
+  "api rejects non-image inline file",
+  [badExt.status(), /Inline image/i.test(badExtData.error ?? "")],
+  [400, true]
+);
+
 const failed = checks.filter((c) => !c.pass);
 console.log(JSON.stringify({ passed: checks.length - failed.length, failed, errors }, null, 2));
 

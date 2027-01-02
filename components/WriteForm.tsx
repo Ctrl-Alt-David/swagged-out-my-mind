@@ -1,7 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  AUDIO_ACCEPT,
+  IMAGE_ACCEPT,
+  UploadError,
+  newUploadName,
+  resolveMediaFile,
+  type MediaKind,
+} from "@/lib/media";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { Prose } from "./Prose";
 
@@ -15,7 +23,81 @@ const CAT_NOTES: Record<Cat, string> = {
   CULTURE: "Zines, shows, spaces, people, opinions.",
 };
 
-export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
+const REQUEST_TIMEOUT_MS = 60_000;
+const UPLOAD_TIMEOUT_MS = 120_000;
+
+function timeoutSignal(ms: number): AbortSignal | undefined {
+  try {
+    return AbortSignal.timeout(ms);
+  } catch {
+    return undefined;
+  }
+}
+
+function friendlyError(err: unknown): string {
+  if (err instanceof Error) {
+    if (err.name === "TimeoutError" || err.name === "AbortError") {
+      return "That took too long. Check your connection and try publishing again.";
+    }
+    if (err.message) return err.message;
+  }
+  return "Something went wrong.";
+}
+
+/**
+ * Uploads one file and returns its public URL. On Vercel files go straight
+ * from the browser to Vercel Blob so we never hit the 4.5MB serverless body
+ * limit; locally they go to our own /api/uploads route.
+ */
+async function uploadMedia(
+  file: File,
+  kind: MediaKind,
+  blobEnabled: boolean
+): Promise<string> {
+  const info = resolveMediaFile(file, kind);
+
+  if (blobEnabled) {
+    const { upload } = await import("@vercel/blob/client");
+    const result = await upload(`uploads/${newUploadName(info.ext)}`, file, {
+      access: "public",
+      handleUploadUrl: "/api/upload",
+      clientPayload: kind,
+      contentType: info.mime,
+      abortSignal: timeoutSignal(UPLOAD_TIMEOUT_MS),
+    });
+    return result.url;
+  }
+
+  const fd = new FormData();
+  fd.set("kind", kind);
+  fd.set("file", file);
+  const res = await fetch("/api/uploads", {
+    method: "POST",
+    body: fd,
+    signal: timeoutSignal(UPLOAD_TIMEOUT_MS),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new UploadError("Log in to upload files.");
+  if (!res.ok) throw new UploadError(data.error || "Could not upload that file.");
+  if (typeof data.url !== "string") throw new UploadError("Could not upload that file.");
+  return data.url;
+}
+
+type StoredDraft = {
+  title?: string;
+  excerpt?: string;
+  body?: string;
+  category?: string;
+  tags?: string;
+};
+
+export function WriteForm({
+  blobEnabled = false,
+  draftKey = "guest",
+}: {
+  blobEnabled?: boolean;
+  draftKey?: string;
+}) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [excerpt, setExcerpt] = useState("");
@@ -30,6 +112,69 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draftReady, setDraftReady] = useState(false);
+  const [draftRestored, setDraftRestored] = useState(false);
+  const [draftSaved, setDraftSaved] = useState(false);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  // Once a post is published we must never let a queued autosave write the
+  // draft back into localStorage before the route change finishes.
+  const publishedRef = useRef(false);
+
+  const draftStorageKey = `som:draft:${draftKey}`;
+
+  // Restore an unfinished draft after a reload, tab discard or overnight break.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(draftStorageKey);
+      if (raw) {
+        const draft = JSON.parse(raw) as StoredDraft;
+        if (draft && typeof draft === "object") {
+          if (typeof draft.title === "string") setTitle(draft.title);
+          if (typeof draft.excerpt === "string") setExcerpt(draft.excerpt);
+          if (typeof draft.body === "string") setBody(draft.body);
+          if (typeof draft.tags === "string") setTags(draft.tags);
+          if (
+            typeof draft.category === "string" &&
+            (CATS as readonly string[]).includes(draft.category)
+          ) {
+            setCategory(draft.category as Cat);
+          }
+          if (draft.title || draft.excerpt || draft.body || draft.tags) {
+            setDraftRestored(true);
+          }
+        }
+      }
+    } catch {
+      // Storage can be unavailable (private mode, quota) — not fatal.
+    }
+    setDraftReady(true);
+  }, [draftStorageKey]);
+
+  // Autosave text fields to this device while writing.
+  useEffect(() => {
+    if (!draftReady) return;
+    const hasContent = Boolean(
+      title.trim() || excerpt.trim() || body.trim() || tags.trim()
+    );
+    const timer = window.setTimeout(() => {
+      if (publishedRef.current) return;
+      try {
+        if (!hasContent) {
+          window.localStorage.removeItem(draftStorageKey);
+          setDraftSaved(false);
+        } else {
+          window.localStorage.setItem(
+            draftStorageKey,
+            JSON.stringify({ title, excerpt, body, category, tags })
+          );
+          setDraftSaved(true);
+        }
+      } catch {
+        // ignore storage failures
+      }
+    }, 400);
+    return () => window.clearTimeout(timer);
+  }, [draftReady, draftStorageKey, title, excerpt, body, category, tags]);
 
   useEffect(() => {
     return () => {
@@ -42,6 +187,21 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
       galleryPreviews.forEach((url) => URL.revokeObjectURL(url));
     };
   }, [galleryPreviews]);
+
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, [error]);
+
+  function clearDraft() {
+    try {
+      window.localStorage.removeItem(draftStorageKey);
+    } catch {
+      // ignore
+    }
+    setDraftSaved(false);
+  }
 
   function onCover(file: File | null) {
     setCover(file);
@@ -82,61 +242,46 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
 
     setPending(true);
     try {
-      let res: Response;
-      if (blobEnabled) {
-        // On Vercel, files go straight from the browser to Vercel Blob so we
-        // never hit the 4.5MB serverless request body limit.
-        const { upload } = await import("@vercel/blob/client");
-        const uploadFile = async (file: File, kind: "image" | "audio") => {
-          const result = await upload(file.name, file, {
-            access: "public",
-            handleUploadUrl: "/api/upload",
-            clientPayload: kind,
-          });
-          return result.url;
-        };
-        const coverUrl = cover ? await uploadFile(cover, "image") : null;
-        const galleryUrls: string[] = [];
-        for (const file of gallery) galleryUrls.push(await uploadFile(file, "image"));
-        const audioUrl = audio ? await uploadFile(audio, "audio") : null;
-
-        res = await fetch("/api/posts", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            title: title.trim(),
-            excerpt: excerpt.trim(),
-            body: body.trim(),
-            category,
-            tags,
-            coverUrl,
-            gallery: galleryUrls,
-            audioUrl,
-          }),
-        });
-      } else {
-        const fd = new FormData();
-        fd.set("title", title.trim());
-        fd.set("excerpt", excerpt.trim());
-        fd.set("body", body.trim());
-        fd.set("category", category);
-        fd.set("tags", tags);
-        if (cover) fd.set("cover", cover);
-        gallery.forEach((file) => fd.append("gallery", file));
-        if (audio) fd.set("audio", audio);
-        res = await fetch("/api/posts", { method: "POST", body: fd });
+      // Upload media first, then send a small JSON payload to create the post.
+      // This is the same path on Vercel Blob and in local dev.
+      const coverUrl = cover ? await uploadMedia(cover, "image", blobEnabled) : null;
+      const galleryUrls: string[] = [];
+      for (const file of gallery) {
+        galleryUrls.push(await uploadMedia(file, "image", blobEnabled));
       }
+      const audioUrl = audio ? await uploadMedia(audio, "audio", blobEnabled) : null;
+
+      const res = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.trim(),
+          excerpt: excerpt.trim(),
+          body: body.trim(),
+          category,
+          tags,
+          coverUrl,
+          gallery: galleryUrls,
+          audioUrl,
+        }),
+        signal: timeoutSignal(REQUEST_TIMEOUT_MS),
+      });
 
       if (res.status === 401) {
+        setPending(false);
         router.push("/login?next=/write");
         return;
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not publish your post.");
+
+      publishedRef.current = true;
+      clearDraft();
+      setDraftRestored(false);
       router.push(`/post/${data.slug}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(friendlyError(err));
       setPending(false);
     }
   }
@@ -144,7 +289,31 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
   return (
     <form className="write-grid" onSubmit={submit}>
       <div className="write-main">
-        {error ? <div className="error-box">{error}</div> : null}
+        {error ? (
+          <div className="error-box" role="alert" ref={errorRef}>
+            {error}
+          </div>
+        ) : null}
+
+        {draftRestored ? (
+          <div className="draft-restored">
+            Draft restored from this device. Publishing clears it.
+            <button
+              type="button"
+              onClick={() => {
+                setDraftRestored(false);
+                setTitle("");
+                setExcerpt("");
+                setBody("");
+                setTags("");
+                setCategory("STYLE");
+                clearDraft();
+              }}
+            >
+              Start fresh
+            </button>
+          </div>
+        ) : null}
 
         <div className="write-field">
           <label className="write-label" htmlFor="post-title">
@@ -232,6 +401,7 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
               id="post-body"
               value={body}
               onChange={setBody}
+              onUploadImage={(file) => uploadMedia(file, "image", blobEnabled)}
               placeholder={
                 "Start with the thing you can't stop thinking about.\n\n## Use headings\n\n> Quote someone.\n\n- Make a list\n- Keep it honest\n\n1. Or number it\n2. However you like"
               }
@@ -294,7 +464,7 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
           <input
             id="cover-input"
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+            accept={IMAGE_ACCEPT}
             hidden
             onChange={(e) => onCover(e.target.files?.[0] ?? null)}
           />
@@ -312,7 +482,7 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
           <input
             id="gallery-input"
             type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+            accept={IMAGE_ACCEPT}
             multiple
             hidden
             onChange={(e) => {
@@ -357,7 +527,7 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
           <input
             id="audio-input"
             type="file"
-            accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/webm"
+            accept={AUDIO_ACCEPT}
             hidden
             onChange={(e) => setAudio(e.target.files?.[0] ?? null)}
           />
@@ -377,11 +547,18 @@ export function WriteForm({ blobEnabled = false }: { blobEnabled?: boolean }) {
           <div className="side-card-title">
             Publish <span>public</span>
           </div>
+          {error ? (
+            <div className="error-box" role="alert" style={{ marginBottom: 10 }}>
+              {error}
+            </div>
+          ) : null}
           <button type="submit" className="btn btn-acid btn-wide" disabled={pending}>
             {pending ? "Publishing…" : "Publish post ↗"}
           </button>
           <p className="write-note" style={{ marginTop: 10 }}>
-            Once it&apos;s live, it&apos;s on the board. You can always write another.
+            {draftSaved
+              ? "Draft saved on this device."
+              : "Once it's live, it's on the board. You can always write another."}
           </p>
         </div>
       </aside>
