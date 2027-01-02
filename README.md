@@ -26,9 +26,11 @@ poster art are hand-built.
   `Ctrl/Cmd + B / I / K`, smart Enter that continues lists and quotes,
   Tab indentation, live preview, inline image uploads from the toolbar, and
   cover/gallery/audio uploads. Unfinished drafts autosave on-device and restore
-  after a reload or browser tab discard. In local dev uploads are stored in
-  `data/uploads` and served via `/api/media/[name]`; on Vercel the browser
-  uploads straight to Vercel Blob (through `/api/upload`).
+  after a reload or browser tab discard. Publishing shows upload progress and is
+  safe to retry: a draft keeps a publish key, so retrying a timed-out publish
+  returns the original post instead of creating a duplicate. In local dev
+  uploads are stored in `data/uploads` and served via `/api/media/[name]`; on
+  Vercel the browser uploads straight to Vercel Blob (through `/api/upload`).
 - **Profiles** — author bios, post counts, likes received and their published work.
 - **Responsive zine UI** — acid-lime/black/orange palette, oversized display
   type, marquee ticker, sticker labels and a two-column mobile pinboard.

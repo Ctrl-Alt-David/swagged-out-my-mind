@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS posts (
   audio_url TEXT,
   base_likes INTEGER NOT NULL DEFAULT 0,
   base_saves INTEGER NOT NULL DEFAULT 0,
+  publish_key TEXT,
   created_at TEXT NOT NULL
 );
 
@@ -293,7 +294,11 @@ async function connect(): Promise<Driver> {
       ...poolConfig,
       max: 5,
       idleTimeoutMillis: 10_000,
-      connectionTimeoutMillis: 10_000,
+      connectionTimeoutMillis: 15_000,
+      // Never let a single stalled query hang a request indefinitely; the
+      // client also has its own timeout, and a failed request is safe to retry.
+      query_timeout: 20_000,
+      statement_timeout: 20_000,
       keepAlive: true,
     });
     // Idle Postgres connections (e.g. Supabase pooler) can be dropped at any
@@ -366,9 +371,18 @@ async function init(): Promise<Driver> {
   await driver.exec(
     "ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN NOT NULL DEFAULT FALSE"
   );
+  await driver.exec(
+    "ALTER TABLE posts ADD COLUMN IF NOT EXISTS publish_key TEXT"
+  );
+  await driver.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_posts_author_publish_key ON posts(author_id, publish_key) WHERE publish_key IS NOT NULL"
+  );
 
   // Serialise startup housekeeping across concurrent serverless instances.
+  // Bound the wait so a stuck peer can never hang every request forever.
   await driver.transaction(async (tx) => {
+    await tx.query("SET LOCAL lock_timeout = '10s'");
+    await tx.query("SET LOCAL statement_timeout = '20s'");
     await tx.query("SELECT pg_advisory_xact_lock(918273645)");
     await removeDemoContent(tx);
     await ensureBootstrapAdmin(tx);

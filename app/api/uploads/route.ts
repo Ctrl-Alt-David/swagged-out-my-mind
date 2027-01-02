@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/session";
 import { saveUpload, UploadError } from "@/lib/uploads";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 // Direct multipart upload used when Vercel Blob isn't configured (local dev).
 // On Vercel the browser uploads straight to Blob via /api/upload instead.

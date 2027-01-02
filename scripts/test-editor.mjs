@@ -467,6 +467,64 @@ const draftsAfterPublish = await page.evaluate(
 );
 check("draft cleared after publish", draftsAfterPublish, 0);
 
+// ---------- lost publish response + retry reuses the draft key ----------
+await page.goto(`${base}/write`, { waitUntil: "networkidle" });
+await page.evaluate(() => localStorage.clear());
+await page.reload({ waitUntil: "networkidle" });
+await page.fill("#post-title", "Editor Render Test Slow Retry");
+await page.fill(
+  "#post-body",
+  "Enough words for the publish retry after a lost response check."
+);
+let sentPublishKey = null;
+await page.route(
+  "**/api/posts",
+  async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    const payload = route.request().postDataJSON();
+    sentPublishKey = payload?.publishKey ?? null;
+    // Let the server create the post, then drop the response body the way a
+    // timed-out connection would.
+    await route.fetch();
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ok: true }),
+    });
+  },
+  { times: 1 }
+);
+await page.locator('form.write-grid button[type="submit"]').click();
+await page.waitForSelector(".write-side .error-box", { timeout: 10000 });
+const retryDraft = await page.evaluate(() => {
+  const key = Object.keys(localStorage).find((k) => k.startsWith("som:draft:"));
+  return key ? JSON.parse(localStorage.getItem(key)) : null;
+});
+check(
+  "failed publish keeps draft and publish key",
+  [
+    Boolean(sentPublishKey),
+    retryDraft?.publishKey === sentPublishKey,
+    await page.inputValue("#post-title"),
+  ],
+  [true, true, "Editor Render Test Slow Retry"]
+);
+await Promise.all([
+  page.waitForURL("**/post/editor-render-test-slow-retry", { timeout: 30000 }),
+  page.locator('form.write-grid button[type="submit"]').click(),
+]);
+const retryDraftLeft = await page.evaluate(
+  () => Object.keys(localStorage).filter((k) => k.startsWith("som:draft:")).length
+);
+const duplicate = await page.request.get(
+  `${base}/post/editor-render-test-slow-retry-2`
+);
+check(
+  "retry returns the original post without duplicating it",
+  [retryDraftLeft, duplicate.status()],
+  [0, 404]
+);
+
 // ---------- publish error path keeps the form usable ----------
 await page.goto(`${base}/write`, { waitUntil: "networkidle" });
 await page.evaluate(() => localStorage.clear());
@@ -514,6 +572,45 @@ check(
   "api rejects non-image inline file",
   [badExt.status(), /Inline image/i.test(badExtData.error ?? "")],
   [400, true]
+);
+
+// ---------- idempotent publish retry ----------
+const idemKey = crypto.randomUUID();
+const idemPayload = {
+  title: "Editor Render Test Idempotent",
+  body: "A body long enough for idempotent publish checks.",
+  category: "ART",
+  tags: "",
+  publishKey: idemKey,
+};
+const firstPublish = await page.request.post(`${base}/api/posts`, { data: idemPayload });
+const firstPublishData = await firstPublish.json().catch(() => ({}));
+const retryPublish = await page.request.post(`${base}/api/posts`, { data: idemPayload });
+const retryPublishData = await retryPublish.json().catch(() => ({}));
+check(
+  "publish retry returns the same post",
+  [
+    firstPublish.status(),
+    retryPublish.status(),
+    firstPublishData.slug === retryPublishData.slug,
+    retryPublishData.existing === true,
+  ],
+  [200, 200, true, true]
+);
+const freshKey = crypto.randomUUID();
+const secondPost = await page.request.post(`${base}/api/posts`, {
+  data: { ...idemPayload, publishKey: freshKey },
+});
+const secondPostData = await secondPost.json().catch(() => ({}));
+check(
+  "different publish key creates a separate post",
+  [
+    secondPost.status(),
+    Boolean(secondPostData.slug),
+    secondPostData.slug !== firstPublishData.slug,
+    String(secondPostData.slug).startsWith(`${firstPublishData.slug}`),
+  ],
+  [200, true, true, true]
 );
 
 const failed = checks.filter((c) => !c.pass);

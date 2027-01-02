@@ -23,8 +23,8 @@ const CAT_NOTES: Record<Cat, string> = {
   CULTURE: "Zines, shows, spaces, people, opinions.",
 };
 
-const REQUEST_TIMEOUT_MS = 60_000;
-const UPLOAD_TIMEOUT_MS = 120_000;
+const REQUEST_TIMEOUT_MS = 120_000;
+const UPLOAD_TIMEOUT_MS = 300_000;
 
 function timeoutSignal(ms: number): AbortSignal | undefined {
   try {
@@ -34,14 +34,22 @@ function timeoutSignal(ms: number): AbortSignal | undefined {
   }
 }
 
-function friendlyError(err: unknown): string {
+function newPublishKey(): string {
+  try {
+    return crypto.randomUUID();
+  } catch {
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+  }
+}
+
+function friendlyError(err: unknown, stage: string | null): string {
   if (err instanceof Error) {
     if (err.name === "TimeoutError" || err.name === "AbortError") {
-      return "That took too long. Check your connection and try publishing again.";
+      return `${stage ?? "Publishing"} took too long. Your draft is saved on this device — try again, it is safe to retry and won't double-post.`;
     }
     if (err.message) return err.message;
   }
-  return "Something went wrong.";
+  return "Something went wrong. Your draft is saved on this device.";
 }
 
 /**
@@ -52,7 +60,8 @@ function friendlyError(err: unknown): string {
 async function uploadMedia(
   file: File,
   kind: MediaKind,
-  blobEnabled: boolean
+  blobEnabled: boolean,
+  onProgress?: (percent: number) => void
 ): Promise<string> {
   const info = resolveMediaFile(file, kind);
 
@@ -64,6 +73,15 @@ async function uploadMedia(
       clientPayload: kind,
       contentType: info.mime,
       abortSignal: timeoutSignal(UPLOAD_TIMEOUT_MS),
+      onUploadProgress: onProgress
+        ? (event) => {
+            const percent = Math.max(
+              0,
+              Math.min(100, Math.round(event.percentage))
+            );
+            onProgress(percent);
+          }
+        : undefined,
     });
     return result.url;
   }
@@ -89,7 +107,10 @@ type StoredDraft = {
   body?: string;
   category?: string;
   tags?: string;
+  publishKey?: string;
 };
+
+type PublishStage = { label: string; percent: number | null };
 
 export function WriteForm({
   blobEnabled = false,
@@ -115,10 +136,17 @@ export function WriteForm({
   const [draftReady, setDraftReady] = useState(false);
   const [draftRestored, setDraftRestored] = useState(false);
   const [draftSaved, setDraftSaved] = useState(false);
+  const [stage, setStage] = useState<PublishStage | null>(null);
   const errorRef = useRef<HTMLDivElement | null>(null);
   // Once a post is published we must never let a queued autosave write the
   // draft back into localStorage before the route change finishes.
   const publishedRef = useRef(false);
+  // Synchronous submit lock (React state updates are async, so a fast double
+  // click could otherwise start two uploads/publishes).
+  const pendingRef = useRef(false);
+  // Stable id for this publish attempt. Sent to /api/posts so retrying after a
+  // timeout returns the already-created post instead of creating a duplicate.
+  const publishKeyRef = useRef("");
 
   const draftStorageKey = `som:draft:${draftKey}`;
 
@@ -133,6 +161,9 @@ export function WriteForm({
           if (typeof draft.excerpt === "string") setExcerpt(draft.excerpt);
           if (typeof draft.body === "string") setBody(draft.body);
           if (typeof draft.tags === "string") setTags(draft.tags);
+          if (typeof draft.publishKey === "string" && draft.publishKey.trim()) {
+            publishKeyRef.current = draft.publishKey.trim();
+          }
           if (
             typeof draft.category === "string" &&
             (CATS as readonly string[]).includes(draft.category)
@@ -161,11 +192,19 @@ export function WriteForm({
       try {
         if (!hasContent) {
           window.localStorage.removeItem(draftStorageKey);
+          publishKeyRef.current = "";
           setDraftSaved(false);
         } else {
           window.localStorage.setItem(
             draftStorageKey,
-            JSON.stringify({ title, excerpt, body, category, tags })
+            JSON.stringify({
+              title,
+              excerpt,
+              body,
+              category,
+              tags,
+              publishKey: publishKeyRef.current || undefined,
+            })
           );
           setDraftSaved(true);
         }
@@ -228,7 +267,7 @@ export function WriteForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (pending) return;
+    if (pendingRef.current) return;
     setError(null);
 
     if (title.trim().length < 3) {
@@ -240,17 +279,66 @@ export function WriteForm({
       return;
     }
 
+    pendingRef.current = true;
     setPending(true);
+
+    let currentStage = "Publishing post";
+    const setPublishStage = (label: string, percent: number | null = null) => {
+      currentStage = label;
+      setStage({ label, percent });
+    };
     try {
+      if (!publishKeyRef.current) publishKeyRef.current = newPublishKey();
+      const publishKey = publishKeyRef.current;
+      // Persist the key right away so a reload while this request is in
+      // flight keeps the same idempotency key for the retry.
+      try {
+        window.localStorage.setItem(
+          draftStorageKey,
+          JSON.stringify({
+            title,
+            excerpt,
+            body,
+            category,
+            tags,
+            publishKey,
+          })
+        );
+      } catch {
+        // ignore storage failures
+      }
+
       // Upload media first, then send a small JSON payload to create the post.
       // This is the same path on Vercel Blob and in local dev.
-      const coverUrl = cover ? await uploadMedia(cover, "image", blobEnabled) : null;
-      const galleryUrls: string[] = [];
-      for (const file of gallery) {
-        galleryUrls.push(await uploadMedia(file, "image", blobEnabled));
+      let coverUrl: string | null = null;
+      if (cover) {
+        setPublishStage("Uploading cover image");
+        coverUrl = await uploadMedia(cover, "image", blobEnabled, (percent) =>
+          setPublishStage("Uploading cover image", percent)
+        );
       }
-      const audioUrl = audio ? await uploadMedia(audio, "audio", blobEnabled) : null;
+      const galleryUrls: string[] = [];
+      for (let i = 0; i < gallery.length; i += 1) {
+        const label =
+          gallery.length === 1
+            ? "Uploading gallery image"
+            : `Uploading image ${i + 1} of ${gallery.length}`;
+        setPublishStage(label);
+        galleryUrls.push(
+          await uploadMedia(gallery[i], "image", blobEnabled, (percent) =>
+            setPublishStage(label, percent)
+          )
+        );
+      }
+      let audioUrl: string | null = null;
+      if (audio) {
+        setPublishStage("Uploading audio");
+        audioUrl = await uploadMedia(audio, "audio", blobEnabled, (percent) =>
+          setPublishStage("Uploading audio", percent)
+        );
+      }
 
+      setPublishStage("Publishing post");
       const res = await fetch("/api/posts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -263,26 +351,35 @@ export function WriteForm({
           coverUrl,
           gallery: galleryUrls,
           audioUrl,
+          publishKey,
         }),
         signal: timeoutSignal(REQUEST_TIMEOUT_MS),
       });
 
       if (res.status === 401) {
+        pendingRef.current = false;
         setPending(false);
+        setStage(null);
         router.push("/login?next=/write");
         return;
       }
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not publish your post.");
+      if (typeof data.slug !== "string") {
+        throw new Error("Could not publish your post.");
+      }
 
       publishedRef.current = true;
+      publishKeyRef.current = "";
       clearDraft();
       setDraftRestored(false);
       router.push(`/post/${data.slug}`);
       router.refresh();
     } catch (err) {
-      setError(friendlyError(err));
+      pendingRef.current = false;
       setPending(false);
+      setStage(null);
+      setError(friendlyError(err, currentStage));
     }
   }
 
@@ -307,6 +404,7 @@ export function WriteForm({
                 setBody("");
                 setTags("");
                 setCategory("STYLE");
+                publishKeyRef.current = "";
                 clearDraft();
               }}
             >
@@ -553,12 +651,20 @@ export function WriteForm({
             </div>
           ) : null}
           <button type="submit" className="btn btn-acid btn-wide" disabled={pending}>
-            {pending ? "Publishing…" : "Publish post ↗"}
+            {pending
+              ? stage
+                ? `${stage.label}${stage.percent !== null ? ` ${stage.percent}%` : "…"}`
+                : "Publishing…"
+              : "Publish post ↗"}
           </button>
           <p className="write-note" style={{ marginTop: 10 }}>
-            {draftSaved
-              ? "Draft saved on this device."
-              : "Once it's live, it's on the board. You can always write another."}
+            {pending && stage
+              ? stage.percent !== null
+                ? `${stage.label} — ${stage.percent}%. Keep this tab open.`
+                : `${stage.label}… Keep this tab open.`
+              : draftSaved
+                ? "Draft saved on this device."
+                : "Once it's live, it's on the board. You can always write another."}
           </p>
         </div>
       </aside>

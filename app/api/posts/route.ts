@@ -7,6 +7,7 @@ import { saveUpload, UploadError } from "@/lib/uploads";
 import { CATEGORIES } from "@/lib/types";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 function slugify(input: string): string {
   const base = input
@@ -117,7 +118,32 @@ type PostInput = {
   coverUrl: string | null;
   gallery: string[];
   audioUrl: string | null;
+  publishKey: string | null;
 };
+
+function readPublishKey(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const key = value.trim();
+  if (!key) return null;
+  if (key.length > 100) throw new UploadError("Publish key is invalid.");
+  return key;
+}
+
+async function slugForPublishKey(authorId: string, key: string): Promise<string | null> {
+  const rows = await db.query<{ slug: string }>(
+    "SELECT slug FROM posts WHERE author_id = $1 AND publish_key = $2",
+    [authorId, key]
+  );
+  return rows[0]?.slug ?? null;
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    (err as { code?: string }).code === "23505"
+  );
+}
 
 async function readFormInput(form: FormData): Promise<PostInput> {
   const coverEntry = form.get("cover");
@@ -150,6 +176,7 @@ async function readFormInput(form: FormData): Promise<PostInput> {
     coverUrl,
     gallery,
     audioUrl,
+    publishKey: readPublishKey(form.get("publishKey")),
   };
 }
 
@@ -167,6 +194,7 @@ function readJsonInput(payload: Record<string, unknown>): PostInput {
     coverUrl: validateMediaUrl(payload.coverUrl, "image", "Cover image"),
     gallery: rawGallery.map((url) => validateMediaUrl(url, "image", "Gallery image") as string | null).filter((u): u is string => Boolean(u)),
     audioUrl: validateMediaUrl(payload.audioUrl, "audio", "Audio"),
+    publishKey: readPublishKey(payload.publishKey),
   };
 }
 
@@ -190,8 +218,26 @@ export async function POST(req: Request) {
       input = await readFormInput(form);
     }
 
-    const { title, excerptInput, body, category, tagsInput, coverUrl, gallery, audioUrl } =
-      input;
+    const {
+      title,
+      excerptInput,
+      body,
+      category,
+      tagsInput,
+      coverUrl,
+      gallery,
+      audioUrl,
+      publishKey,
+    } = input;
+
+    // Retrying a timed-out publish is safe: the same publish key returns the
+    // post that was already created instead of making a duplicate.
+    if (publishKey) {
+      const existing = await slugForPublishKey(user.id, publishKey);
+      if (existing) {
+        return NextResponse.json({ ok: true, slug: existing, existing: true });
+      }
+    }
 
     if (title.length < 3 || title.length > 120) {
       return NextResponse.json(
@@ -224,30 +270,45 @@ export async function POST(req: Request) {
       `${plainText(body).slice(0, 157).trimEnd()}…`;
 
     const id = crypto.randomUUID();
-    const slug = await uniqueSlug(title);
     const createdAt = new Date().toISOString();
+    let slug = await uniqueSlug(title);
 
-    await db.query(
-      `INSERT INTO posts
-       (id, author_id, title, slug, excerpt, body, category, tags, cover_url, gallery, audio_url, base_likes, base_saves, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, 0, $12)`,
-      [
-        id,
-        user.id,
-        title,
-        slug,
-        excerpt,
-        body,
-        category,
-        JSON.stringify(tags),
-        coverUrl,
-        JSON.stringify(gallery),
-        audioUrl,
-        createdAt,
-      ]
-    );
-
-    return NextResponse.json({ ok: true, slug });
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      try {
+        await db.query(
+          `INSERT INTO posts
+           (id, author_id, title, slug, excerpt, body, category, tags, cover_url, gallery, audio_url, base_likes, base_saves, publish_key, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 0, 0, $12, $13)`,
+          [
+            id,
+            user.id,
+            title,
+            slug,
+            excerpt,
+            body,
+            category,
+            JSON.stringify(tags),
+            coverUrl,
+            JSON.stringify(gallery),
+            audioUrl,
+            publishKey,
+            createdAt,
+          ]
+        );
+        return NextResponse.json({ ok: true, slug });
+      } catch (err) {
+        if (!isUniqueViolation(err)) throw err;
+        if (publishKey) {
+          const existing = await slugForPublishKey(user.id, publishKey);
+          if (existing) {
+            return NextResponse.json({ ok: true, slug: existing, existing: true });
+          }
+        }
+        // A concurrent post took the slug; pick the next free one.
+        slug = await uniqueSlug(title);
+      }
+    }
+    throw new Error("Could not allocate a unique slug.");
   } catch (err) {
     if (err instanceof UploadError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
